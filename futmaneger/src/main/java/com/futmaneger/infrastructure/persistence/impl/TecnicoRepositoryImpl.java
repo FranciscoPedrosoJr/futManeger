@@ -1,11 +1,13 @@
 package com.futmaneger.infrastructure.persistence.impl;
 
+import com.futmaneger.application.exception.EmailJaCadastradoException;
 import com.futmaneger.domain.entity.Tecnico;
 import com.futmaneger.domain.repository.TecnicoRepository;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -23,8 +25,12 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
                 tecnico.getPerfil(),
                 tecnico.getVersaoToken()
         );
-        TecnicoEntity salvo = tecnicoJpaRepository.save(entity);
-        return mapear(salvo);
+        try {
+            TecnicoEntity salvo = tecnicoJpaRepository.saveAndFlush(entity);
+            return mapear(salvo);
+        } catch (DataIntegrityViolationException exception) {
+            throw new EmailJaCadastradoException();
+        }
     }
 
     @Override

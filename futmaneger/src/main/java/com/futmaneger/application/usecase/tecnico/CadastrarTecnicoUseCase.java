@@ -2,6 +2,7 @@ package com.futmaneger.application.usecase.tecnico;
 
 import com.futmaneger.application.dto.TecnicoDto;
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.exception.EmailJaCadastradoException;
 import com.futmaneger.domain.entity.Tecnico;
 import com.futmaneger.domain.repository.TecnicoRepository;
 import java.util.Locale;
@@ -25,10 +26,17 @@ public class CadastrarTecnicoUseCase {
     public Tecnico executar(TecnicoDto dto) {
         validarCampos(dto);
 
-        String senhaCodificada = passwordEncoder.encode(dto.senha());
         String emailNormalizado = dto.email().trim().toLowerCase(Locale.ROOT);
+        validarEmailDisponivel(emailNormalizado);
+        String senhaCodificada = passwordEncoder.encode(dto.senha());
         Tecnico tecnico = new Tecnico(dto.nome(), emailNormalizado, senhaCodificada);
         return tecnicoRepository.salvar(tecnico);
+    }
+
+    private void validarEmailDisponivel(String email) {
+        if (tecnicoRepository.buscarPorEmail(email).isPresent()) {
+            throw new EmailJaCadastradoException();
+        }
     }
 
     private void validarCampos(TecnicoDto dto) {

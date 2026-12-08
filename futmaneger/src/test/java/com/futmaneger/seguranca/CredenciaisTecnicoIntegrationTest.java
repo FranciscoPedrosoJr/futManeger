@@ -95,6 +95,56 @@ class CredenciaisTecnicoIntegrationTest {
     }
 
     @Test
+    void cadastroRecusaVariacaoDeEmailJaCadastrado() throws Exception {
+        String primeiroCadastro = objectMapper.writeValueAsString(Map.of(
+                "nome", "Primeiro Técnico",
+                "email", "Collision@Example.COM",
+                "senha", SENHA_ORIGINAL
+        ));
+        mockMvc.perform(post("/api/auth/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(primeiroCadastro))
+                .andExpect(status().isOk());
+
+        String cadastroDuplicado = objectMapper.writeValueAsString(Map.of(
+                "nome", "Segundo Técnico",
+                "email", " collision@example.com ",
+                "senha", SENHA_ORIGINAL
+        ));
+        mockMvc.perform(post("/api/auth/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cadastroDuplicado))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito de cadastro"))
+                .andExpect(jsonPath("$.detail").value("Já existe uma conta com este e-mail"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@teste.com", roles = "ADMIN")
+    void atualizacaoRecusaEmailDeOutraConta() throws Exception {
+        TecnicoEntity primeiro = tecnicoRepository.saveAndFlush(
+                novoTecnico("Primeiro", "primeiro@teste.com", SENHA_ORIGINAL)
+        );
+        TecnicoEntity segundo = tecnicoRepository.saveAndFlush(
+                novoTecnico("Segundo", "segundo@teste.com", SENHA_ORIGINAL)
+        );
+        String atualizacao = objectMapper.writeValueAsString(Map.of(
+                "email", " PRIMEIRO@TESTE.COM "
+        ));
+
+        mockMvc.perform(put("/editar/tecnico/{id}", segundo.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(atualizacao))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Já existe uma conta com este e-mail"));
+
+        assertThat(tecnicoRepository.findById(primeiro.getId()).orElseThrow().getEmail())
+                .isEqualTo("primeiro@teste.com");
+        assertThat(tecnicoRepository.findById(segundo.getId()).orElseThrow().getEmail())
+                .isEqualTo("segundo@teste.com");
+    }
+
+    @Test
     void loginRecusaSenhaIncorreta() throws Exception {
         TecnicoEntity tecnico = novoTecnico("Login", "login@teste.com", SENHA_ORIGINAL);
         tecnicoRepository.save(tecnico);

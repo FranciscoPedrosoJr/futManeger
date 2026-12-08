@@ -4,6 +4,7 @@ import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.exception.AutenticacaoException;
 import com.futmaneger.application.exception.CampeonatoNaoRealizadoException;
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.exception.EmailJaCadastradoException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.exception.NenhumClubeCadastradoException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,6 +58,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problemDetail.setInstance(URI.create(request.getRequestURI()));
         problemDetail.setProperty("timestamp", OffsetDateTime.now());
 
+        return problemDetail;
+    }
+
+    @ExceptionHandler(EmailJaCadastradoException.class)
+    public ProblemDetail handleEmailJaCadastradoException(
+            EmailJaCadastradoException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problemDetail.setTitle("Conflito de cadastro");
+        problemDetail.setDetail(ex.getMessage());
+        problemDetail.setInstance(URI.create(request.getRequestURI()));
+        problemDetail.setProperty("timestamp", OffsetDateTime.now());
         return problemDetail;
     }
 
