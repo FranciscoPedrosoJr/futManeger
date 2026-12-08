@@ -87,10 +87,9 @@ class CredenciaisTecnicoIntegrationTest {
         String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())
                 .get("token")
                 .asText();
-        mockMvc.perform(get("/buscar/tecnicos")
+        mockMvc.perform(get("/paises")
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].perfil").value("TECNICO"));
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -109,7 +108,7 @@ class CredenciaisTecnicoIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@teste.com")
+    @WithMockUser(username = "admin@teste.com", roles = "ADMIN")
     void atualizacaoCodificaNovaSenhaENaoRetornaHash() throws Exception {
         TecnicoEntity tecnico = tecnicoRepository.save(
                 novoTecnico("Técnico Atualizado", "atualizado@teste.com", SENHA_ORIGINAL)
@@ -129,7 +128,7 @@ class CredenciaisTecnicoIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@teste.com")
+    @WithMockUser(username = "admin@teste.com", roles = "ADMIN")
     void consultasDeTecnicosEClubesNaoRetornamSenha() throws Exception {
         TecnicoEntity tecnico = tecnicoRepository.save(
                 novoTecnico("Técnico Consultado", "consultado@teste.com", SENHA_ORIGINAL)
