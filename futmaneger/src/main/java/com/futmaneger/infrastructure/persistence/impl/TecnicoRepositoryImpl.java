@@ -1,17 +1,18 @@
 package com.futmaneger.infrastructure.persistence.impl;
 
+import com.futmaneger.application.exception.EmailJaCadastradoException;
 import com.futmaneger.domain.entity.Tecnico;
 import com.futmaneger.domain.repository.TecnicoRepository;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class TecnicoRepositoryImpl implements TecnicoRepository {
-
     private final TecnicoJpaRepository tecnicoJpaRepository;
 
     @Override
@@ -20,36 +21,41 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
                 tecnico.getId(),
                 tecnico.getNome(),
                 tecnico.getEmail(),
-                tecnico.getSenha()
+                tecnico.getSenha(),
+                tecnico.getPerfil(),
+                tecnico.getVersaoToken()
         );
-        TecnicoEntity salvo = tecnicoJpaRepository.save(entity);
-        return new Tecnico(
-                salvo.getId(),
-                salvo.getNome(),
-                salvo.getEmail(),
-                salvo.getSenha()
-        );
+        try {
+            TecnicoEntity salvo = tecnicoJpaRepository.saveAndFlush(entity);
+            return mapear(salvo);
+        } catch (DataIntegrityViolationException exception) {
+            throw new EmailJaCadastradoException();
+        }
     }
 
     @Override
     public Optional<Tecnico> buscarPorEmail(String email) {
-        return tecnicoJpaRepository.findByEmail(email)
-                .map(entity -> new Tecnico(
-                        entity.getId(),
-                        entity.getNome(),
-                        entity.getEmail(),
-                        entity.getSenha()
-                ));
+        if (email == null) {
+            return Optional.empty();
+        }
+        return tecnicoJpaRepository.findByEmailIgnoreCase(email.trim())
+                .map(this::mapear);
     }
 
     @Override
     public Optional<Tecnico> buscaPorId(Long tecnicoId) {
         return tecnicoJpaRepository.findById(tecnicoId)
-                .map(entity -> new Tecnico(
-                        entity.getId(),
-                        entity.getNome(),
-                        entity.getEmail(),
-                        entity.getSenha()
-                ));
+                .map(this::mapear);
+    }
+
+    private Tecnico mapear(TecnicoEntity entity) {
+        return new Tecnico(
+                entity.getId(),
+                entity.getNome(),
+                entity.getEmail(),
+                entity.getSenha(),
+                entity.getPerfil(),
+                entity.getVersaoToken()
+        );
     }
 }

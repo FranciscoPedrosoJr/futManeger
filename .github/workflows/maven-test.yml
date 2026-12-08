@@ -1,0 +1,38 @@
+name: Maven tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: futmaneger
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: futmaneger/pom.xml
+
+      - name: Run tests
+        env:
+          FUTMANEGER_SECURITY_JWT_SECRET: invalid-host-value
+          FUTMANEGER_SECURITY_JWT_EXPIRATION: PT0S
+          FUTMANEGER_SECURITY_REQUIRE_ADMIN: "true"
+          FUTMANEGER_SECURITY_ADMIN_EMAIL: Host.Admin@Example.com
+          FUTMANEGER_SECURITY_ADMIN_PASSWORD: host-password-should-not-be-used
+        run: mvn --batch-mode clean test

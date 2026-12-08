@@ -31,11 +31,19 @@ public class FinanceiroController {
         return ResponseEntity.ok(consultarExtratoUseCase.executar(clubeId));
     }
 
+    @GetMapping("/meu-clube/extrato")
+    public ResponseEntity<ExtratoClubeResponseDTO> extratoDoMeuClube() {
+        return ResponseEntity.ok(consultarExtratoUseCase.executarParaUsuario());
+    }
+
     @GetMapping("/meu-clube")
     public ResponseEntity<PainelFinanceiroClubeResponseDTO> meuClube(
             @RequestParam(defaultValue = "50") int ultimasTransacoes,
-            @RequestParam(defaultValue = "12") int mesesProjecao) {
-        return ResponseEntity.ok(consultarPainelFinanceiroUseCase.executarParaUsuario(ultimasTransacoes, mesesProjecao));
+            @RequestParam(defaultValue = "12") int mesesProjecao
+    ) {
+        return ResponseEntity.ok(
+                consultarPainelFinanceiroUseCase.executarParaUsuario(ultimasTransacoes, mesesProjecao)
+        );
     }
 
     @GetMapping("/clubes/{clubeId}/painel")

@@ -1,0 +1,43 @@
+# Artefatos de build do Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+build/
+
+# Arquivos compilados
+*.class
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# VS Code
+.vscode/
+
+# Banco de dados H2 (arquivos locais)
+data/
+*.mv.db
+*.trace.db
+
+# Variáveis de ambiente locais
+.env
+!.env.example
+
+# Configuração local de ferramentas
+futmaneger/.kiro/
+semantic-review/
+
+# Logs
+*.log
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

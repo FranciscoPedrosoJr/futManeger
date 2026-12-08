@@ -1,5 +1,6 @@
 package com.futmaneger.application.usecase.calendario;
 
+import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.application.dto.EventoCalendarioResponseDTO;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;

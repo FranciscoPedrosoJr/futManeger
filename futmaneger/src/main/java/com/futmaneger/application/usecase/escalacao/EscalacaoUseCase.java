@@ -3,77 +3,160 @@ package com.futmaneger.application.usecase.escalacao;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorEscaladoDTO;
-import com.futmaneger.application.exception.NenhumClubeCadastradoException;
+import com.futmaneger.application.exception.AcessoNegadoException;
+import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.exception.NaoEncontradoException;
+import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.domain.entity.Jogador;
+import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.EscalacaoEntity;
 import com.futmaneger.infrastructure.persistence.entity.EscalacaoJogadorEntity;
-import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
 import com.futmaneger.infrastructure.persistence.jpa.EscalacaoJogadorRepository;
 import com.futmaneger.infrastructure.persistence.jpa.EscalacaoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.JogadorJpaRepository;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EscalacaoUseCase {
-
-    private final ClubeJpaRepository clubeRepository;
+    private final ClubeDoUsuarioService clubeDoUsuarioService;
     private final JogadorJpaRepository jogadorRepository;
     private final EscalacaoRepository escalacaoRepository;
     private final EscalacaoJogadorRepository escalacaoJogadorRepository;
 
     public EscalacaoUseCase(
-            ClubeJpaRepository clubeRepository,
+            ClubeDoUsuarioService clubeDoUsuarioService,
             JogadorJpaRepository jogadorRepository,
             EscalacaoRepository escalacaoRepository,
             EscalacaoJogadorRepository escalacaoJogadorRepository
     ) {
-        this.clubeRepository = clubeRepository;
+        this.clubeDoUsuarioService = clubeDoUsuarioService;
         this.jogadorRepository = jogadorRepository;
         this.escalacaoRepository = escalacaoRepository;
         this.escalacaoJogadorRepository = escalacaoJogadorRepository;
     }
 
+    @Transactional
     public EscalacaoResponseDTO escalar(EscalacaoRequestDTO request) {
-        var clube = clubeRepository.findById(request.clubeId())
-                .orElseThrow(() -> new NenhumClubeCadastradoException("Clube não encontrado"));
+        ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
+        List<Long> titularesIds = validarIds(request.titulares(), "titulares");
+        List<Long> reservasIds = validarIds(request.reservas(), "reservas");
+        List<Long> jogadoresIds = juntarIds(titularesIds, reservasIds);
+        validarDuplicados(jogadoresIds);
 
-        var escalacao = new EscalacaoEntity();
+        List<Jogador> jogadores = jogadorRepository.findAllById(jogadoresIds);
+        validarJogadoresEncontrados(jogadoresIds, jogadores);
+        validarPropriedade(clube, jogadores);
+
+        Map<Long, Jogador> jogadoresPorId = jogadores.stream()
+                .collect(Collectors.toMap(Jogador::getId, Function.identity()));
+        List<Jogador> titulares = ordenarJogadores(titularesIds, jogadoresPorId);
+        List<Jogador> reservas = ordenarJogadores(reservasIds, jogadoresPorId);
+        EscalacaoEntity escalacao = salvarEscalacao(clube, request.formacao());
+        salvarJogadores(escalacao, titulares, reservas);
+
+        return new EscalacaoResponseDTO(
+                clube.getNome(),
+                request.formacao(),
+                mapearJogadores(titulares),
+                mapearJogadores(reservas)
+        );
+    }
+
+    private List<Long> validarIds(List<Long> ids, String campo) {
+        if (ids == null || ids.stream().anyMatch(Objects::isNull)) {
+            throw new DadosInvalidosException("A lista de " + campo + " contém um ID inválido");
+        }
+        return ids;
+    }
+
+    private List<Long> juntarIds(List<Long> titulares, List<Long> reservas) {
+        List<Long> jogadoresIds = new ArrayList<>(titulares);
+        jogadoresIds.addAll(reservas);
+        return jogadoresIds;
+    }
+
+    private void validarDuplicados(List<Long> jogadoresIds) {
+        if (new HashSet<>(jogadoresIds).size() != jogadoresIds.size()) {
+            throw new DadosInvalidosException("Um jogador não pode aparecer mais de uma vez na escalação");
+        }
+    }
+
+    private void validarJogadoresEncontrados(List<Long> jogadoresIds, List<Jogador> jogadores) {
+        if (jogadores.size() != jogadoresIds.size()) {
+            throw new NaoEncontradoException("Um ou mais jogadores da escalação não foram encontrados");
+        }
+    }
+
+    private void validarPropriedade(ClubeEntity clube, List<Jogador> jogadores) {
+        boolean possuiJogadorAdversario = jogadores.stream()
+                .anyMatch(jogador -> jogador.getClube() == null
+                        || !clube.getId().equals(jogador.getClube().getId()));
+        if (possuiJogadorAdversario) {
+            throw new AcessoNegadoException("A escalação só pode usar jogadores do clube autenticado");
+        }
+    }
+
+    private List<Jogador> ordenarJogadores(List<Long> ids, Map<Long, Jogador> jogadoresPorId) {
+        return ids.stream()
+                .map(jogadoresPorId::get)
+                .toList();
+    }
+
+    private EscalacaoEntity salvarEscalacao(ClubeEntity clube, String formacao) {
+        EscalacaoEntity escalacao = new EscalacaoEntity();
         escalacao.setClube(clube);
-        escalacao.setFormacao(request.formacao());
+        escalacao.setFormacao(formacao);
         escalacao.setDataHora(LocalDateTime.now());
-        escalacao = escalacaoRepository.save(escalacao);
+        return escalacaoRepository.save(escalacao);
+    }
 
-        List<Jogador> titulares = jogadorRepository.findAllById(request.titulares());
-        List<Jogador> reservas = jogadorRepository.findAllById(request.reservas());
-
-        for (Jogador j : titulares) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(j);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.TITULAR);
-            escalacaoJogadorRepository.save(ej);
+    private void salvarJogadores(
+            EscalacaoEntity escalacao,
+            List<Jogador> titulares,
+            List<Jogador> reservas
+    ) {
+        List<EscalacaoJogadorEntity> jogadores = new ArrayList<>();
+        for (Jogador jogador : titulares) {
+            jogadores.add(criarVinculo(
+                    escalacao,
+                    jogador,
+                    EscalacaoJogadorEntity.TipoJogador.TITULAR
+            ));
         }
-
-        for (Jogador j : reservas) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(j);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.RESERVA);
-            escalacaoJogadorRepository.save(ej);
+        for (Jogador jogador : reservas) {
+            jogadores.add(criarVinculo(
+                    escalacao,
+                    jogador,
+                    EscalacaoJogadorEntity.TipoJogador.RESERVA
+            ));
         }
+        escalacaoJogadorRepository.saveAll(jogadores);
+    }
 
-        String nomeClube = escalacao.getClube().getNome();
+    private EscalacaoJogadorEntity criarVinculo(
+            EscalacaoEntity escalacao,
+            Jogador jogador,
+            EscalacaoJogadorEntity.TipoJogador tipo
+    ) {
+        EscalacaoJogadorEntity vinculo = new EscalacaoJogadorEntity();
+        vinculo.setEscalacao(escalacao);
+        vinculo.setJogador(jogador);
+        vinculo.setTipo(tipo);
+        return vinculo;
+    }
 
-        List<JogadorEscaladoDTO> titularesDTO = titulares.stream()
-                .map(j -> new JogadorEscaladoDTO(j.getNome(), j.getPosicao()))
+    private List<JogadorEscaladoDTO> mapearJogadores(List<Jogador> jogadores) {
+        return jogadores.stream()
+                .map(jogador -> new JogadorEscaladoDTO(jogador.getNome(), jogador.getPosicao()))
                 .toList();
-
-        List<JogadorEscaladoDTO> reservasDTO = reservas.stream()
-                .map(j -> new JogadorEscaladoDTO(j.getNome(), j.getPosicao()))
-                .toList();
-
-        return new EscalacaoResponseDTO( nomeClube, request.formacao(), titularesDTO, reservasDTO);
     }
 }
