@@ -29,7 +29,9 @@ public class VinculoController {
     private final BuscarClubeDoTecnicoUseCase buscarClubeDoTecnicoUseCase;
 
     @PostMapping("/tecnico-clube")
-    public ResponseEntity<MensagemResponseDTO> vincularTecnicoAoClube(@RequestBody VinculoTecnicoClubeRequestDTO request) {
+    public ResponseEntity<MensagemResponseDTO> vincularTecnicoAoClube(
+            @RequestBody VinculoTecnicoClubeRequestDTO request
+    ) {
         useCase.vincular(request);
         return ResponseEntity.ok(new MensagemResponseDTO("Técnico vinculado ao clube com sucesso!"));
     }
@@ -49,6 +51,11 @@ public class VinculoController {
             @PathVariable Long jogadorId) {
         desvincularJogadorDoClubeUseCase.desvincular(clubeId, jogadorId);
         return ResponseEntity.ok(new MensagemResponseDTO("Jogador desvinculado do clube com sucesso!"));
+    }
+
+    @GetMapping("/meu-clube")
+    public ResponseEntity<TecnicoClubeResponseDTO> buscarMeuClube() {
+        return ResponseEntity.ok(buscarClubeDoTecnicoUseCase.executarParaUsuario());
     }
 
     @GetMapping("/tecnico/{tecnicoId}/clube")

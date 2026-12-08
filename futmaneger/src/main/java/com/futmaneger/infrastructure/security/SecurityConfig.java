@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/buscar/tecnicos").hasRole(ADMIN)
                         .requestMatchers("/financeiro/clubes/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/vinculo/meu-clube").authenticated()
                         .requestMatchers(
                                 "/cadastrar/**",
                                 "/editar/**",

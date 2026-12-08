@@ -1,5 +1,6 @@
 package com.futmaneger.application.usecase.calendario;
 
+import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.application.dto.AvancoTemporadaResponseDTO;
 import com.futmaneger.application.dto.ResultadoPartidaResumoDTO;
 import com.futmaneger.application.dto.SimulacaoResponseDTO;
