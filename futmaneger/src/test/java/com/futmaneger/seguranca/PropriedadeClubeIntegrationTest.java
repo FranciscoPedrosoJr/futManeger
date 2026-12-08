@@ -1,0 +1,184 @@
+package com.futmaneger.seguranca;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.futmaneger.domain.entity.Jogador;
+import com.futmaneger.domain.entity.PerfilAcesso;
+import com.futmaneger.domain.entity.Tecnico;
+import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
+import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
+import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
+import com.futmaneger.infrastructure.persistence.jpa.JogadorJpaRepository;
+import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
+import com.futmaneger.infrastructure.security.JwtService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:testdb_propriedade_clube;DB_CLOSE_DELAY=-1",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
+})
+@Transactional
+class PropriedadeClubeIntegrationTest {
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private TecnicoJpaRepository tecnicoRepository;
+
+    @Autowired
+    private ClubeJpaRepository clubeRepository;
+
+    @Autowired
+    private JogadorJpaRepository jogadorRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
+
+    private ClubeEntity clubeAutenticado;
+    private ClubeEntity clubeAdversario;
+    private Jogador jogadorDoUsuario;
+    private Jogador jogadorDoMercado;
+    private Jogador jogadorAdversario;
+    private String tokenTecnico;
+
+    @BeforeEach
+    void configurarCenario() {
+        TecnicoEntity tecnico = salvarTecnico("Técnico A", "tecnico.a@teste.com");
+        TecnicoEntity outroTecnico = salvarTecnico("Técnico B", "tecnico.b@teste.com");
+        clubeAutenticado = salvarClube("Clube A", tecnico);
+        clubeAdversario = salvarClube("Clube B", outroTecnico);
+        jogadorDoUsuario = salvarJogador("Jogador A", clubeAutenticado);
+        jogadorDoMercado = salvarJogador("Jogador negociável", clubeAdversario);
+        jogadorAdversario = salvarJogador("Jogador B", clubeAdversario);
+        tokenTecnico = gerarToken(tecnico);
+    }
+
+    @Test
+    void consultasDoMeuClubeIgnoramIdsDeOutrosClubes() throws Exception {
+        mockMvc.perform(get("/vinculo/meu-clube")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clubeId").value(clubeAutenticado.getId()));
+
+        mockMvc.perform(get("/financeiro/meu-clube/extrato")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clubeId").value(clubeAutenticado.getId()));
+
+        mockMvc.perform(get("/financeiro/clubes/{clubeId}/extrato", clubeAdversario.getId())
+                        .header("Authorization", bearer()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void escalacaoUsaClubeDoTokenERecusaJogadorAdversario() throws Exception {
+        String escalacaoPropria = objectMapper.writeValueAsString(Map.of(
+                "clubeId", clubeAdversario.getId(),
+                "titulares", List.of(jogadorDoUsuario.getId()),
+                "reservas", List.of(),
+                "formacao", "4-3-3"
+        ));
+        mockMvc.perform(post("/escalacao")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(escalacaoPropria))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nomeClube").value(clubeAutenticado.getNome()));
+
+        String escalacaoAdversaria = objectMapper.writeValueAsString(Map.of(
+                "titulares", List.of(jogadorAdversario.getId()),
+                "reservas", List.of(),
+                "formacao", "4-3-3"
+        ));
+        mockMvc.perform(post("/escalacao")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(escalacaoAdversaria))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void transferenciasUsamClubeDoTokenEProtegemElencoAdversario() throws Exception {
+        String compra = objectMapper.writeValueAsString(Map.of(
+                "clubeId", clubeAdversario.getId(),
+                "jogadorId", jogadorDoMercado.getId()
+        ));
+        mockMvc.perform(post("/transferencias/comprar")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compra))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clubeId").value(clubeAutenticado.getId()));
+
+        Jogador jogadorComprado = jogadorRepository.findById(jogadorDoMercado.getId()).orElseThrow();
+        assertThat(jogadorComprado.getClube().getId()).isEqualTo(clubeAutenticado.getId());
+
+        mockMvc.perform(post("/transferencias/jogadores/{id}/vender", jogadorAdversario.getId())
+                        .header("Authorization", bearer()))
+                .andExpect(status().isForbidden());
+        assertThat(jogadorAdversario.getClube().getId()).isEqualTo(clubeAdversario.getId());
+    }
+
+    private TecnicoEntity salvarTecnico(String nome, String email) {
+        TecnicoEntity tecnico = new TecnicoEntity(
+                null,
+                nome,
+                email,
+                passwordEncoder.encode("senha"),
+                PerfilAcesso.TECNICO
+        );
+        return tecnicoRepository.save(tecnico);
+    }
+
+    private ClubeEntity salvarClube(String nome, TecnicoEntity tecnico) {
+        ClubeEntity clube = new ClubeEntity(nome, "SP", "Brasil");
+        clube.setTecnico(tecnico);
+        return clubeRepository.save(clube);
+    }
+
+    private Jogador salvarJogador(String nome, ClubeEntity clube) {
+        Jogador jogador = new Jogador(nome, "ATACANTE", 70, false, false, clube);
+        jogador.setValorMercado(new BigDecimal("1000"));
+        return jogadorRepository.save(jogador);
+    }
+
+    private String gerarToken(TecnicoEntity tecnico) {
+        Tecnico usuario = new Tecnico(
+                tecnico.getId(),
+                tecnico.getNome(),
+                tecnico.getEmail(),
+                tecnico.getSenha(),
+                tecnico.getPerfil()
+        );
+        return jwtService.gerarTokenTecnico(usuario);
+    }
+
+    private String bearer() {
+        return "Bearer " + tokenTecnico;
+    }
+}

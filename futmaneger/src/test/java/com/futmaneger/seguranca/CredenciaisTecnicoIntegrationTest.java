@@ -56,7 +56,8 @@ class CredenciaisTecnicoIntegrationTest {
         String cadastro = objectMapper.writeValueAsString(Map.of(
                 "nome", "Técnico Seguro",
                 "email", "seguro@teste.com",
-                "senha", SENHA_ORIGINAL
+                "senha", SENHA_ORIGINAL,
+                "perfil", "ADMIN"
         ));
 
         mockMvc.perform(post("/api/auth/registrar")

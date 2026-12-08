@@ -8,9 +8,14 @@ import com.futmaneger.domain.entity.Tecnico;
 import com.futmaneger.infrastructure.security.JwtProperties;
 import com.futmaneger.infrastructure.security.JwtService;
 import com.futmaneger.infrastructure.security.UsuarioAutenticado;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Date;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -49,6 +54,24 @@ class JwtServiceTest {
         String token = emissor.gerarTokenTecnico(tecnico);
 
         assertThat(validador.extrairUsuario(token)).isEmpty();
+    }
+
+    @Test
+    void recusaTokenExpirado() {
+        JwtProperties properties = criarProperties(SEGREDO_PRINCIPAL);
+        JwtService jwtService = new JwtService(properties);
+        byte[] secret = Base64.getDecoder().decode(properties.getSecret());
+        Instant agora = Instant.now();
+        String tokenExpirado = Jwts.builder()
+                .setSubject("1")
+                .claim("email", "tecnico@teste.com")
+                .claim("role", "TECNICO")
+                .setIssuedAt(Date.from(agora.minusSeconds(60)))
+                .setExpiration(Date.from(agora.minusSeconds(1)))
+                .signWith(Keys.hmacShaKeyFor(secret), SignatureAlgorithm.HS256)
+                .compact();
+
+        assertThat(jwtService.extrairUsuario(tokenExpirado)).isEmpty();
     }
 
     @Test
