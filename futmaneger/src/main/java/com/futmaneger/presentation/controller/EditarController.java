@@ -59,34 +59,33 @@ public class EditarController {
     }
 
     @PutMapping("/clube/{id}")
-    public ResponseEntity<AtualizarClubeResponseDTO> atualizarJogador(
+    public ResponseEntity<AtualizarClubeResponseDTO> atualizarClube(
             @PathVariable Long id,
             @RequestBody AtualizarClubeRequestDTO request
     ) {
-        ClubeEntity j = atualizarClubeUseCase.atualizar(id, request);
+        ClubeEntity clube = atualizarClubeUseCase.atualizar(id, request);
 
         return ResponseEntity.ok(new AtualizarClubeResponseDTO(
-                j.getId(),
-                j.getNome(),
-                j.getEstado(),
-                j.getPais(),
-                j.getSaldo(),
-                j.getTecnico()
+                clube.getId(),
+                clube.getNome(),
+                clube.getEstado(),
+                clube.getPais(),
+                clube.getSaldo(),
+                clube.getTecnicoId()
         ));
     }
 
     @PutMapping("/tecnico/{id}")
-    public ResponseEntity<AtualizarTecnicoResponseDTO> atualizarJogador(
+    public ResponseEntity<AtualizarTecnicoResponseDTO> atualizarTecnico(
             @PathVariable Long id,
             @RequestBody AtualizarTecnicoRequestDTO request
     ) {
-        TecnicoEntity j = atualizarTecnicoUseCase.atualizar(id, request);
+        TecnicoEntity tecnico = atualizarTecnicoUseCase.atualizar(id, request);
 
         return ResponseEntity.ok(new AtualizarTecnicoResponseDTO(
-                j.getId(),
-                j.getNome(),
-                j.getEmail(),
-                j.getSenha()
+                tecnico.getId(),
+                tecnico.getNome(),
+                tecnico.getEmail()
         ));
     }
 

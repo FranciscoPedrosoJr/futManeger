@@ -1,10 +1,10 @@
 package com.futmaneger.application.usecase.tecnico;
 
-
-import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
+import com.futmaneger.application.dto.TecnicoBuscaResponseDTO;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BuscarTecnicoUseCase {
@@ -14,8 +14,14 @@ public class BuscarTecnicoUseCase {
         this.tecnicoJpaRepository = tecnicoJpaRepository;
     }
 
-    public List<TecnicoEntity> buscarTodos() {
-        return tecnicoJpaRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<TecnicoBuscaResponseDTO> buscarTodos() {
+        return tecnicoJpaRepository.findAll().stream()
+                .map(tecnico -> new TecnicoBuscaResponseDTO(
+                        tecnico.getId(),
+                        tecnico.getNome(),
+                        tecnico.getEmail()
+                ))
+                .toList();
     }
-
 }

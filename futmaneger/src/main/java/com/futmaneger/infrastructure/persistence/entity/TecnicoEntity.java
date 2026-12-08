@@ -1,6 +1,6 @@
 package com.futmaneger.infrastructure.persistence.entity;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -44,6 +44,7 @@ public class TecnicoEntity {
         return email;
     }
 
+    @JsonIgnore
     public String getSenha() {
         return senha;
     }

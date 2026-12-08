@@ -1,6 +1,15 @@
 package com.futmaneger.presentation.controller;
 
-import com.futmaneger.application.dto.*;
+import com.futmaneger.application.dto.CampeaoResponseDTO;
+import com.futmaneger.application.dto.CampeonatoBuscaResponseDTO;
+import com.futmaneger.application.dto.ClubeBuscaResponseDTO;
+import com.futmaneger.application.dto.JogadorFiltroDTO;
+import com.futmaneger.application.dto.JogadorResponseDTO;
+import com.futmaneger.application.dto.JogadoresDoClubeResponseDTO;
+import com.futmaneger.application.dto.PartidaMataMataResponseDTO;
+import com.futmaneger.application.dto.RodadaResponseDTO;
+import com.futmaneger.application.dto.TabelaCampeonatoResponseDTO;
+import com.futmaneger.application.dto.TecnicoBuscaResponseDTO;
 import com.futmaneger.application.usecase.campeonato.BuscarCampeoesUseCase;
 import com.futmaneger.application.usecase.campeonato.BuscarCampeonatosUseCase;
 import com.futmaneger.application.usecase.campeonato.BuscarPartidasMataMataUseCase;
@@ -11,11 +20,8 @@ import com.futmaneger.application.usecase.jogador.BuscarJogadoresUseCase;
 import com.futmaneger.application.usecase.rodadas.BuscarRodadasNaoFinalizadasUseCase;
 import com.futmaneger.application.usecase.rodadas.BuscarRodadasPorCampeonatoUseCase;
 import com.futmaneger.application.usecase.tecnico.BuscarTecnicoUseCase;
-import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
-import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
-import java.util.List;
-
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,15 +46,15 @@ public class BuscarController {
     private final ListarJogadoresDoClubeUseCase listarJogadoresDoClubeUseCase;
     private final BuscarCampeonatosUseCase buscarCampeonatosUseCase;
     private final BuscarRodadasNaoFinalizadasUseCase buscarRodadasNaoFinalizadasUseCase;
-    private final BuscarRodadasPorCampeonatoUseCase  buscarRodadasPorCampeonatoUseCase;
+    private final BuscarRodadasPorCampeonatoUseCase buscarRodadasPorCampeonatoUseCase;
 
     @GetMapping("/clubes")
-    public ResponseEntity<List<ClubeEntity>> listarClubes() {
+    public ResponseEntity<List<ClubeBuscaResponseDTO>> listarClubes() {
         return ResponseEntity.ok(buscarClubesUseCase.buscarTodos());
     }
 
     @GetMapping("/tecnicos")
-    public ResponseEntity<List<TecnicoEntity>> listarTecnicos() {
+    public ResponseEntity<List<TecnicoBuscaResponseDTO>> listarTecnicos() {
         return ResponseEntity.ok(buscarTecnicoUseCase.buscarTodos());
     }
 
@@ -94,10 +100,8 @@ public class BuscarController {
 
     @GetMapping("/edicoes/{edicaoId}/rodadas")
     public ResponseEntity<List<RodadaResponseDTO>> buscarRodadasPorEdicao(
-            @PathVariable Long edicaoId) {
-
-        return ResponseEntity.ok(
-                buscarRodadasPorCampeonatoUseCase.executar(edicaoId)
-        );
+            @PathVariable Long edicaoId
+    ) {
+        return ResponseEntity.ok(buscarRodadasPorCampeonatoUseCase.executar(edicaoId));
     }
 }
