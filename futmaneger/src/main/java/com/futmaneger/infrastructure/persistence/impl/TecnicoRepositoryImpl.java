@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class TecnicoRepositoryImpl implements TecnicoRepository {
-
     private final TecnicoJpaRepository tecnicoJpaRepository;
 
     @Override
@@ -20,36 +19,32 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
                 tecnico.getId(),
                 tecnico.getNome(),
                 tecnico.getEmail(),
-                tecnico.getSenha()
+                tecnico.getSenha(),
+                tecnico.getPerfil()
         );
         TecnicoEntity salvo = tecnicoJpaRepository.save(entity);
-        return new Tecnico(
-                salvo.getId(),
-                salvo.getNome(),
-                salvo.getEmail(),
-                salvo.getSenha()
-        );
+        return mapear(salvo);
     }
 
     @Override
     public Optional<Tecnico> buscarPorEmail(String email) {
         return tecnicoJpaRepository.findByEmail(email)
-                .map(entity -> new Tecnico(
-                        entity.getId(),
-                        entity.getNome(),
-                        entity.getEmail(),
-                        entity.getSenha()
-                ));
+                .map(this::mapear);
     }
 
     @Override
     public Optional<Tecnico> buscaPorId(Long tecnicoId) {
         return tecnicoJpaRepository.findById(tecnicoId)
-                .map(entity -> new Tecnico(
-                        entity.getId(),
-                        entity.getNome(),
-                        entity.getEmail(),
-                        entity.getSenha()
-                ));
+                .map(this::mapear);
+    }
+
+    private Tecnico mapear(TecnicoEntity entity) {
+        return new Tecnico(
+                entity.getId(),
+                entity.getNome(),
+                entity.getEmail(),
+                entity.getSenha(),
+                entity.getPerfil()
+        );
     }
 }

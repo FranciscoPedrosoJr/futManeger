@@ -1,0 +1,88 @@
+package com.futmaneger.seguranca;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.futmaneger.domain.entity.PerfilAcesso;
+import com.futmaneger.domain.entity.Tecnico;
+import com.futmaneger.infrastructure.security.JwtProperties;
+import com.futmaneger.infrastructure.security.JwtService;
+import com.futmaneger.infrastructure.security.UsuarioAutenticado;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.GrantedAuthority;
+
+class JwtServiceTest {
+    private static final String SEGREDO_PRINCIPAL = "0123456789abcdef0123456789abcdef";
+    private static final String SEGREDO_ALTERNATIVO = "abcdef0123456789abcdef0123456789";
+
+    @Test
+    void geraTokenComIdEmailEPerfilDoTecnico() {
+        JwtService jwtService = new JwtService(criarProperties(SEGREDO_PRINCIPAL));
+        Tecnico tecnico = new Tecnico(
+                42L,
+                "Administrador",
+                "admin@teste.com",
+                "hash",
+                PerfilAcesso.ADMIN
+        );
+
+        String token = jwtService.gerarTokenTecnico(tecnico);
+        UsuarioAutenticado usuario = jwtService.extrairUsuario(token).orElseThrow();
+
+        assertThat(usuario.tecnicoId()).isEqualTo(42L);
+        assertThat(usuario.email()).isEqualTo("admin@teste.com");
+        assertThat(usuario.perfil()).isEqualTo(PerfilAcesso.ADMIN);
+        assertThat(usuario.getAuthorities())
+                .extracting(GrantedAuthority::getAuthority)
+                .containsExactly("ROLE_ADMIN");
+    }
+
+    @Test
+    void recusaTokenAssinadoComOutroSegredo() {
+        JwtService emissor = new JwtService(criarProperties(SEGREDO_PRINCIPAL));
+        JwtService validador = new JwtService(criarProperties(SEGREDO_ALTERNATIVO));
+        Tecnico tecnico = new Tecnico(1L, "Técnico", "tecnico@teste.com", "hash");
+
+        String token = emissor.gerarTokenTecnico(tecnico);
+
+        assertThat(validador.extrairUsuario(token)).isEmpty();
+    }
+
+    @Test
+    void exigeSegredoBase64ComPeloMenosTrintaEDoisBytes() {
+        JwtProperties ausente = new JwtProperties();
+        JwtProperties formatoInvalido = new JwtProperties();
+        formatoInvalido.setSecret("não-é-base64");
+        JwtProperties curto = criarProperties("segredo-curto");
+
+        assertThatThrownBy(() -> new JwtService(ausente))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("FUTMANEGER_SECURITY_JWT_SECRET");
+        assertThatThrownBy(() -> new JwtService(formatoInvalido))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Base64");
+        assertThatThrownBy(() -> new JwtService(curto))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("32 bytes");
+    }
+
+    @Test
+    void exigeDuracaoDeTokenPositiva() {
+        JwtProperties properties = criarProperties(SEGREDO_PRINCIPAL);
+        properties.setExpiration(Duration.ZERO);
+
+        assertThatThrownBy(() -> new JwtService(properties))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("precisa ser positiva");
+    }
+
+    private JwtProperties criarProperties(String secret) {
+        JwtProperties properties = new JwtProperties();
+        properties.setSecret(Base64.getEncoder().encodeToString(secret.getBytes(StandardCharsets.UTF_8)));
+        properties.setExpiration(Duration.ofHours(1));
+        return properties;
+    }
+}

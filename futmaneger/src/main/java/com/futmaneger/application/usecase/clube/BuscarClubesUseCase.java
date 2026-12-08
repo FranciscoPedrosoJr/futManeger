@@ -50,7 +50,8 @@ public class BuscarClubesUseCase {
         return new TecnicoBuscaResponseDTO(
                 tecnico.getId(),
                 tecnico.getNome(),
-                tecnico.getEmail()
+                tecnico.getEmail(),
+                tecnico.getPerfil()
         );
     }
 }

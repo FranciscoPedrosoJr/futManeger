@@ -20,7 +20,8 @@ public class BuscarTecnicoUseCase {
                 .map(tecnico -> new TecnicoBuscaResponseDTO(
                         tecnico.getId(),
                         tecnico.getNome(),
-                        tecnico.getEmail()
+                        tecnico.getEmail(),
+                        tecnico.getPerfil()
                 ))
                 .toList();
     }

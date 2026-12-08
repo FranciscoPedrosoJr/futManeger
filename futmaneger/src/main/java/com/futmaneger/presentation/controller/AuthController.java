@@ -13,22 +13,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-
     private final CadastrarTecnicoUseCase cadastrarTecnicoUseCase;
     private final AutenticarTecnicoUseCase autenticarTecnicoUseCase;
+    private final JwtService jwtService;
 
     public AuthController(
             CadastrarTecnicoUseCase cadastrarTecnicoUseCase,
-            AutenticarTecnicoUseCase autenticarTecnicoUseCase
+            AutenticarTecnicoUseCase autenticarTecnicoUseCase,
+            JwtService jwtService
     ) {
         this.cadastrarTecnicoUseCase = cadastrarTecnicoUseCase;
         this.autenticarTecnicoUseCase = autenticarTecnicoUseCase;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/registrar")
@@ -41,16 +42,14 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         Tecnico tecnico = autenticarTecnicoUseCase.autenticar(request.email(), request.senha());
-
-        String token = JwtService.gerarTokenTecnico(tecnico);
-
+        String token = jwtService.gerarTokenTecnico(tecnico);
         LoginResponse response = new LoginResponse(
                 tecnico.getId(),
                 tecnico.getNome(),
                 tecnico.getEmail(),
-                token
+                token,
+                tecnico.getPerfil()
         );
-
         return ResponseEntity.ok(response);
     }
 }
