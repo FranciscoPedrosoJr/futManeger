@@ -1,5 +1,7 @@
 package com.futmaneger.infrastructure.security;
 
+import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
+import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,9 +19,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final TecnicoJpaRepository tecnicoRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            TecnicoJpaRepository tecnicoRepository
+    ) {
         this.jwtService = jwtService;
+        this.tecnicoRepository = tecnicoRepository;
     }
 
     @Override
@@ -29,12 +36,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         Optional<String> token = extrairToken(request);
-        if (token.isEmpty()) {
+        if (token.isEmpty() || SecurityContextHolder.getContext().getAuthentication() != null) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        jwtService.extrairUsuario(token.get()).ifPresent(usuario -> autenticar(request, usuario));
+        jwtService.extrairDados(token.get())
+                .flatMap(this::carregarUsuarioAtual)
+                .ifPresent(usuario -> autenticar(request, usuario));
         filterChain.doFilter(request, response);
     }
 
@@ -46,11 +55,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return Optional.of(authorization.substring(BEARER_PREFIX.length()));
     }
 
-    private void autenticar(HttpServletRequest request, UsuarioAutenticado usuario) {
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
-            return;
-        }
+    private Optional<UsuarioAutenticado> carregarUsuarioAtual(DadosToken dadosToken) {
+        return tecnicoRepository.findById(dadosToken.tecnicoId())
+                .filter(tecnico -> versaoConfere(tecnico, dadosToken))
+                .map(tecnico -> new UsuarioAutenticado(
+                        tecnico.getId(),
+                        tecnico.getEmail(),
+                        tecnico.getPerfil()
+                ));
+    }
 
+    private boolean versaoConfere(TecnicoEntity tecnico, DadosToken dadosToken) {
+        return tecnico.getVersaoToken() == dadosToken.versaoToken();
+    }
+
+    private void autenticar(HttpServletRequest request, UsuarioAutenticado usuario) {
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 usuario,
                 null,

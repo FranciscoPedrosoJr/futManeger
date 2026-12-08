@@ -2,6 +2,7 @@ package com.futmaneger.seguranca;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.futmaneger.application.usecase.auth.AutenticarTecnicoUseCase;
 import com.futmaneger.domain.entity.PerfilAcesso;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
@@ -12,6 +13,7 @@ import java.sql.Statement;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +33,25 @@ class PerfilTecnicoMigrationIntegrationTest {
     @Autowired
     private TecnicoJpaRepository tecnicoRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private AutenticarTecnicoUseCase autenticarTecnicoUseCase;
+
     @Test
-    void definePerfilTecnicoParaRegistrosCriadosAntesDosPerfis() {
+    void migraPerfilVersaoESenhaEPermiteLoginLegado() {
         TecnicoEntity tecnico = tecnicoRepository.findByEmail("legado.perfil@teste.com").orElseThrow();
 
+        assertThat(tecnico.getEmail()).isEqualTo("legado.perfil@teste.com");
         assertThat(tecnico.getPerfil()).isEqualTo(PerfilAcesso.TECNICO);
+        assertThat(tecnico.getVersaoToken()).isEqualTo(1L);
+        assertThat(tecnico.getVersaoRegistro()).isEqualTo(1L);
+        assertThat(passwordEncoder.matches("senha-legada", tecnico.getSenha())).isTrue();
+        assertThat(autenticarTecnicoUseCase.autenticar(
+                "legado.perfil@teste.com",
+                "senha-legada"
+        ).getId()).isEqualTo(tecnico.getId());
     }
 
     private static void criarTabelaLegada() {
@@ -51,7 +67,7 @@ class PerfilTecnicoMigrationIntegrationTest {
                     """);
             statement.execute("""
                     INSERT INTO tecnicos (nome, email, senha)
-                    VALUES ('Técnico Legado', 'legado.perfil@teste.com', 'senha-legada')
+                    VALUES ('Técnico Legado', 'Legado.Perfil@Teste.COM', 'senha-legada')
                     """);
         } catch (SQLException exception) {
             throw new IllegalStateException("Não foi possível preparar a tabela legada de técnicos", exception);

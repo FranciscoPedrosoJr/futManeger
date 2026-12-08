@@ -40,10 +40,12 @@ class CodificarSenhasLegadasMigrationTest {
         TecnicoEntity tecnicoAtual = new TecnicoEntity(2L, "Atual", "atual@teste.com", hashExistente);
         when(tecnicoRepository.findAll()).thenReturn(List.of(tecnicoLegado, tecnicoAtual));
 
-        migration.run(null);
+        migration.afterSingletonsInstantiated();
 
         assertThat(passwordEncoder.matches(SENHA_LEGADA, tecnicoLegado.getSenha())).isTrue();
+        assertThat(tecnicoLegado.getVersaoToken()).isEqualTo(1L);
         assertThat(tecnicoAtual.getSenha()).isEqualTo(hashExistente);
+        assertThat(tecnicoAtual.getVersaoToken()).isZero();
         verify(tecnicoRepository).saveAll(List.of(tecnicoLegado));
     }
 
@@ -53,7 +55,7 @@ class CodificarSenhasLegadasMigrationTest {
         TecnicoEntity tecnico = new TecnicoEntity(1L, "Atual", "atual@teste.com", hashExistente);
         when(tecnicoRepository.findAll()).thenReturn(List.of(tecnico));
 
-        migration.run(null);
+        migration.afterSingletonsInstantiated();
 
         verify(tecnicoRepository).findAll();
         verifyNoMoreInteractions(tecnicoRepository);

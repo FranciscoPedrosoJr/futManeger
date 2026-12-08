@@ -6,14 +6,13 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-public class CodificarSenhasLegadasMigration implements ApplicationRunner {
+public class CodificarSenhasLegadasMigration implements SmartInitializingSingleton {
     private static final Logger LOG = LoggerFactory.getLogger(CodificarSenhasLegadasMigration.class);
     private static final Pattern FORMATO_BCRYPT = Pattern.compile(
             "^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$"
@@ -32,7 +31,7 @@ public class CodificarSenhasLegadasMigration implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         List<TecnicoEntity> tecnicosComSenhaLegada = tecnicoRepository.findAll().stream()
                 .filter(this::possuiSenhaLegada)
                 .toList();
@@ -52,6 +51,6 @@ public class CodificarSenhasLegadasMigration implements ApplicationRunner {
     }
 
     private void codificarSenha(TecnicoEntity tecnico) {
-        tecnico.setSenha(passwordEncoder.encode(tecnico.getSenha()));
+        tecnico.atualizarSenha(passwordEncoder.encode(tecnico.getSenha()));
     }
 }

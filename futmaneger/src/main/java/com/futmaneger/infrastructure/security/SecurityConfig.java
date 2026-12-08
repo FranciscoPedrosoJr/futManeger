@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/swagger-ui/**",
@@ -70,7 +71,48 @@ public class SecurityConfig {
                                 "/temporadas/*/iniciar",
                                 "/temporadas/*/finalizar"
                         ).hasRole(ADMIN)
-                        .anyRequest().authenticated()
+                        .requestMatchers(HttpMethod.GET, "/buscar/clubes").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/buscar/jogadores").authenticated()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/buscar/edicao/*/partidas-mata-mata",
+                                "/buscar/buscar-tabela/edicao/*",
+                                "/buscar/campeoes",
+                                "/buscar/clube/*/jogadores",
+                                "/buscar/campeonatos",
+                                "/buscar/rodadas-nao-finalizadas",
+                                "/buscar/edicoes/*/rodadas"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/temporadas",
+                                "/temporadas/*",
+                                "/temporadas/*/calendario",
+                                "/temporadas/*/calendario/proximo"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/temporadas/*/avancar",
+                                "/temporadas/*/calendario/eventos/*/simular"
+                        ).authenticated()
+                        .requestMatchers(HttpMethod.POST, "/escalacao", "/escalacao/teste")
+                        .authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/transferencias/comprar",
+                                "/transferencias/jogadores/*/vender"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/financeiro/meu-clube",
+                                "/financeiro/meu-clube/extrato",
+                                "/paises",
+                                "/vinculos-classificacao",
+                                "/vinculos-classificacao/campeonatos/*",
+                                "/cotas-estaduais/campeonatos/*",
+                                "/fases-campeonato/campeonatos/*"
+                        ).authenticated()
+                        .anyRequest().denyAll()
                 )
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->

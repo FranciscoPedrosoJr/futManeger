@@ -1,6 +1,7 @@
 package com.futmaneger.seguranca;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -55,7 +56,7 @@ class CredenciaisTecnicoIntegrationTest {
     void cadastroCodificaSenhaELoginComparaComHash() throws Exception {
         String cadastro = objectMapper.writeValueAsString(Map.of(
                 "nome", "Técnico Seguro",
-                "email", "seguro@teste.com",
+                "email", "Seguro@Teste.COM",
                 "senha", SENHA_ORIGINAL,
                 "perfil", "ADMIN"
         ));
@@ -73,7 +74,7 @@ class CredenciaisTecnicoIntegrationTest {
         assertThat(tecnico.getPerfil()).isEqualTo(PerfilAcesso.TECNICO);
 
         String login = objectMapper.writeValueAsString(Map.of(
-                "email", "seguro@teste.com",
+                "email", "SEGURO@TESTE.COM",
                 "senha", SENHA_ORIGINAL
         ));
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
@@ -140,8 +141,8 @@ class CredenciaisTecnicoIntegrationTest {
 
         mockMvc.perform(get("/buscar/tecnicos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].email").value(tecnico.getEmail()))
-                .andExpect(jsonPath("$[0].senha").doesNotExist());
+                .andExpect(jsonPath("$[*].email", hasItem(tecnico.getEmail())))
+                .andExpect(jsonPath("$[*].senha").doesNotExist());
 
         mockMvc.perform(get("/buscar/clubes"))
                 .andExpect(status().isOk())

@@ -20,7 +20,8 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
                 tecnico.getNome(),
                 tecnico.getEmail(),
                 tecnico.getSenha(),
-                tecnico.getPerfil()
+                tecnico.getPerfil(),
+                tecnico.getVersaoToken()
         );
         TecnicoEntity salvo = tecnicoJpaRepository.save(entity);
         return mapear(salvo);
@@ -28,7 +29,10 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
 
     @Override
     public Optional<Tecnico> buscarPorEmail(String email) {
-        return tecnicoJpaRepository.findByEmail(email)
+        if (email == null) {
+            return Optional.empty();
+        }
+        return tecnicoJpaRepository.findByEmailIgnoreCase(email.trim())
                 .map(this::mapear);
     }
 
@@ -44,7 +48,8 @@ public class TecnicoRepositoryImpl implements TecnicoRepository {
                 entity.getNome(),
                 entity.getEmail(),
                 entity.getSenha(),
-                entity.getPerfil()
+                entity.getPerfil(),
+                entity.getVersaoToken()
         );
     }
 }

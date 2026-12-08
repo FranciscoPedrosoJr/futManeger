@@ -1,6 +1,5 @@
 package com.futmaneger.infrastructure.security;
 
-import com.futmaneger.domain.entity.PerfilAcesso;
 import com.futmaneger.domain.entity.Tecnico;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -18,8 +17,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class JwtService {
-    private static final String CLAIM_EMAIL = "email";
-    private static final String CLAIM_ROLE = "role";
+    private static final String CLAIM_TOKEN_VERSION = "ver";
     private static final int TAMANHO_MINIMO_SEGREDO_BYTES = 32;
 
     private final Key signingKey;
@@ -39,37 +37,33 @@ public class JwtService {
         Instant expiraEm = emitidoEm.plus(expiration);
         return Jwts.builder()
                 .setSubject(tecnico.getId().toString())
-                .claim(CLAIM_EMAIL, tecnico.getEmail())
-                .claim(CLAIM_ROLE, tecnico.getPerfil().name())
+                .claim(CLAIM_TOKEN_VERSION, tecnico.getVersaoToken())
                 .setIssuedAt(Date.from(emitidoEm))
                 .setExpiration(Date.from(expiraEm))
                 .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    public Optional<UsuarioAutenticado> extrairUsuario(String token) {
+    public Optional<DadosToken> extrairDados(String token) {
         try {
             Claims claims = Jwts.parserBuilder()
                     .setSigningKey(signingKey)
                     .build()
                     .parseClaimsJws(token)
                     .getBody();
-            return criarUsuario(claims);
+            return criarDados(claims);
         } catch (JwtException | IllegalArgumentException exception) {
             return Optional.empty();
         }
     }
 
-    private Optional<UsuarioAutenticado> criarUsuario(Claims claims) {
+    private Optional<DadosToken> criarDados(Claims claims) {
         String tecnicoId = claims.getSubject();
-        String email = claims.get(CLAIM_EMAIL, String.class);
-        String role = claims.get(CLAIM_ROLE, String.class);
-        if (tecnicoId == null || email == null || role == null) {
+        Object versaoToken = claims.get(CLAIM_TOKEN_VERSION);
+        if (tecnicoId == null || !(versaoToken instanceof Number versao)) {
             return Optional.empty();
         }
-
-        PerfilAcesso perfil = PerfilAcesso.valueOf(role);
-        return Optional.of(new UsuarioAutenticado(Long.valueOf(tecnicoId), email, perfil));
+        return Optional.of(new DadosToken(Long.valueOf(tecnicoId), versao.longValue()));
     }
 
     private Key criarChave(String secret) {

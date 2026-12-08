@@ -173,7 +173,8 @@ class PropriedadeClubeIntegrationTest {
                 tecnico.getNome(),
                 tecnico.getEmail(),
                 tecnico.getSenha(),
-                tecnico.getPerfil()
+                tecnico.getPerfil(),
+                tecnico.getVersaoToken()
         );
         return jwtService.gerarTokenTecnico(usuario);
     }

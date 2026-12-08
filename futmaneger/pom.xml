@@ -105,6 +105,18 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <futmaneger.security.jwt.secret>MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=</futmaneger.security.jwt.secret>
+                        <futmaneger.security.jwt.expiration>PT24H</futmaneger.security.jwt.expiration>
+                        <futmaneger.security.require-admin>false</futmaneger.security.require-admin>
+                        <futmaneger.security.admin-email></futmaneger.security.admin-email>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

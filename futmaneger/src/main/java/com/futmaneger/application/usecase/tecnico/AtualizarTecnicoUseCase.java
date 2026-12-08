@@ -5,6 +5,7 @@ import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
+import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,15 +31,22 @@ public class AtualizarTecnicoUseCase {
         }
 
         if (request.email() != null) {
-            tecnico.setEmail(request.email());
+            validarEmail(request.email());
+            tecnico.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
         }
 
         if (request.senha() != null) {
             validarSenha(request.senha());
-            tecnico.setSenha(passwordEncoder.encode(request.senha()));
+            tecnico.atualizarSenha(passwordEncoder.encode(request.senha()));
         }
 
-        return tecnicoJpaRepository.save(tecnico);
+        return tecnicoJpaRepository.saveAndFlush(tecnico);
+    }
+
+    private void validarEmail(String email) {
+        if (email.isBlank()) {
+            throw new DadosInvalidosException("O e-mail não pode ficar vazio");
+        }
     }
 
     private void validarSenha(String senha) {

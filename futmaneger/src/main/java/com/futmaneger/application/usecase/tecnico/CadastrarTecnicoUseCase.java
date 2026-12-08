@@ -4,6 +4,7 @@ import com.futmaneger.application.dto.TecnicoDto;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.domain.entity.Tecnico;
 import com.futmaneger.domain.repository.TecnicoRepository;
+import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +26,8 @@ public class CadastrarTecnicoUseCase {
         validarCampos(dto);
 
         String senhaCodificada = passwordEncoder.encode(dto.senha());
-        Tecnico tecnico = new Tecnico(dto.nome(), dto.email(), senhaCodificada);
+        String emailNormalizado = dto.email().trim().toLowerCase(Locale.ROOT);
+        Tecnico tecnico = new Tecnico(dto.nome(), emailNormalizado, senhaCodificada);
         return tecnicoRepository.salvar(tecnico);
     }
 

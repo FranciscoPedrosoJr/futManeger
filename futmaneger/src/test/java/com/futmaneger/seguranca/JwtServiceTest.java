@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.futmaneger.domain.entity.PerfilAcesso;
 import com.futmaneger.domain.entity.Tecnico;
+import com.futmaneger.infrastructure.security.DadosToken;
 import com.futmaneger.infrastructure.security.JwtProperties;
 import com.futmaneger.infrastructure.security.JwtService;
-import com.futmaneger.infrastructure.security.UsuarioAutenticado;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -17,32 +17,28 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.GrantedAuthority;
 
 class JwtServiceTest {
     private static final String SEGREDO_PRINCIPAL = "0123456789abcdef0123456789abcdef";
     private static final String SEGREDO_ALTERNATIVO = "abcdef0123456789abcdef0123456789";
 
     @Test
-    void geraTokenComIdEmailEPerfilDoTecnico() {
+    void geraTokenComIdEVersaoDeAutenticacao() {
         JwtService jwtService = new JwtService(criarProperties(SEGREDO_PRINCIPAL));
         Tecnico tecnico = new Tecnico(
                 42L,
                 "Administrador",
                 "admin@teste.com",
                 "hash",
-                PerfilAcesso.ADMIN
+                PerfilAcesso.ADMIN,
+                7L
         );
 
         String token = jwtService.gerarTokenTecnico(tecnico);
-        UsuarioAutenticado usuario = jwtService.extrairUsuario(token).orElseThrow();
+        DadosToken dadosToken = jwtService.extrairDados(token).orElseThrow();
 
-        assertThat(usuario.tecnicoId()).isEqualTo(42L);
-        assertThat(usuario.email()).isEqualTo("admin@teste.com");
-        assertThat(usuario.perfil()).isEqualTo(PerfilAcesso.ADMIN);
-        assertThat(usuario.getAuthorities())
-                .extracting(GrantedAuthority::getAuthority)
-                .containsExactly("ROLE_ADMIN");
+        assertThat(dadosToken.tecnicoId()).isEqualTo(42L);
+        assertThat(dadosToken.versaoToken()).isEqualTo(7L);
     }
 
     @Test
@@ -53,7 +49,7 @@ class JwtServiceTest {
 
         String token = emissor.gerarTokenTecnico(tecnico);
 
-        assertThat(validador.extrairUsuario(token)).isEmpty();
+        assertThat(validador.extrairDados(token)).isEmpty();
     }
 
     @Test
@@ -64,14 +60,28 @@ class JwtServiceTest {
         Instant agora = Instant.now();
         String tokenExpirado = Jwts.builder()
                 .setSubject("1")
-                .claim("email", "tecnico@teste.com")
-                .claim("role", "TECNICO")
+                .claim("ver", 0L)
                 .setIssuedAt(Date.from(agora.minusSeconds(60)))
                 .setExpiration(Date.from(agora.minusSeconds(1)))
                 .signWith(Keys.hmacShaKeyFor(secret), SignatureAlgorithm.HS256)
                 .compact();
 
-        assertThat(jwtService.extrairUsuario(tokenExpirado)).isEmpty();
+        assertThat(jwtService.extrairDados(tokenExpirado)).isEmpty();
+    }
+
+    @Test
+    void recusaTokenSemVersaoDeAutenticacao() {
+        JwtProperties properties = criarProperties(SEGREDO_PRINCIPAL);
+        JwtService jwtService = new JwtService(properties);
+        byte[] secret = Base64.getDecoder().decode(properties.getSecret());
+        String tokenLegado = Jwts.builder()
+                .setSubject("1")
+                .setIssuedAt(new Date())
+                .setExpiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(Keys.hmacShaKeyFor(secret), SignatureAlgorithm.HS256)
+                .compact();
+
+        assertThat(jwtService.extrairDados(tokenLegado)).isEmpty();
     }
 
     @Test

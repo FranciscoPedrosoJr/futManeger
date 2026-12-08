@@ -9,6 +9,8 @@ public interface TecnicoJpaRepository extends JpaRepository<TecnicoEntity, Long>
 
     Optional<TecnicoEntity> findByEmail(String email);
 
+    Optional<TecnicoEntity> findByEmailIgnoreCase(String email);
+
     Optional<TecnicoEntity> findById(Long tecnicoId);
 
     boolean existsByPerfil(PerfilAcesso perfil);
