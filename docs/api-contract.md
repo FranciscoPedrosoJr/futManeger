@@ -610,7 +610,7 @@ Consultas de apoio:
   (`{ title, detail, status, instance, timestamp }`). Campeonato não realizado
   (ex.: Mundial sem classificados suficientes) retorna HTTP 422.
 - Erros do framework chegam com o status correto, também em `ProblemDetail`: JSON inválido
-  ou parâmetro com tipo errado = 400, atualização concorrente = 409, método não suportado = 405,
-  erro inesperado = 500.
+  ou parâmetro com tipo errado = 400, e-mail já cadastrado ou atualização concorrente = 409,
+  método não suportado = 405, erro inesperado = 500.
 - Token ausente, inválido ou expirado = 401. Perfil insuficiente ou tentativa de alterar
   recurso de outro clube = 403.

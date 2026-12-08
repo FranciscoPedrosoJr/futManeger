@@ -2,10 +2,33 @@
 
 Gerenciador de futebol.
 
-## Configuração do JWT
+## Configuração de segurança
 
-A aplicação exige a variável de ambiente `FUTMANEGER_SECURITY_JWT_SECRET`. Defina nela um segredo aleatório em Base64 com pelo menos 32 bytes antes de iniciar o backend.
+A aplicação exige `FUTMANEGER_SECURITY_JWT_SECRET` antes de iniciar o backend. O valor deve ser um segredo aleatório em Base64 com pelo menos 32 bytes. Trocar esse segredo invalida todos os tokens emitidos anteriormente.
 
-A variável opcional `FUTMANEGER_SECURITY_JWT_EXPIRATION` aceita uma duração ISO-8601. O valor padrão é `PT24H`.
+`FUTMANEGER_SECURITY_JWT_EXPIRATION` é opcional e aceita uma duração ISO-8601. O valor padrão é `PT24H`.
 
-Para criar o primeiro administrador, defina `FUTMANEGER_SECURITY_ADMIN_EMAIL` com o e-mail de uma conta já cadastrada. A aplicação promove essa conta somente quando ainda não existe um perfil `ADMIN`.
+A aplicação também exige que exista pelo menos um perfil `ADMIN`. Para promover uma conta existente, defina:
+
+```text
+FUTMANEGER_SECURITY_ADMIN_EMAIL=admin@example.com
+```
+
+Em uma base vazia, a aplicação cria o primeiro administrador antes de aceitar requisições. Defina:
+
+```text
+FUTMANEGER_SECURITY_ADMIN_EMAIL=admin@example.com
+FUTMANEGER_SECURITY_ADMIN_NAME=Administrador
+FUTMANEGER_SECURITY_ADMIN_PASSWORD=<senha com pelo menos 12 caracteres>
+```
+
+`FUTMANEGER_SECURITY_REQUIRE_ADMIN=false` desativa essa exigência. Use essa opção somente em testes ou ambientes isolados.
+
+O contrato atualizado da API fica em [`docs/api-contract.md`](docs/api-contract.md).
+
+## Testes
+
+```bash
+cd futmaneger
+mvn clean test
+```

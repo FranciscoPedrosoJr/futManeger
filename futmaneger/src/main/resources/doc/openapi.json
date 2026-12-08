@@ -1,262 +1,42 @@
 {
-  "openapi": "3.0.0",
+  "openapi": "3.0.1",
   "info": {
-    "title": "futManager",
-    "version": "v1.0.2"
+    "title": "OpenAPI definition",
+    "version": "v0"
   },
   "servers": [
     {
-      "url": "localhost:10300"
-    }
-  ],
-  "tags": [
-    {
-      "name": "Cadastrar",
-      "description": "Realizar cadastros"
-    },
-    {
-      "name": "Simulacao",
-      "description": "Simulação de partidas"
-    },
-    {
-      "name": "Transferencias",
-      "description": "Controle de transferencias"
-    },
-    {
-      "name": "Excluir",
-      "description": "Excluir cadastros"
-    },
-    {
-      "name": "Vinculo",
-      "description": "Vincular técnico à um clube"
-    },
-    {
-      "name": "Buscar",
-      "description": "Realizar buscas"
-    },
-    {
-      "name": "Escalacao",
-      "description": "Criar uma escalação"
-    },
-    {
-      "name": "Editar",
-      "description": "Editar informações"
-    },
-    {
-      "name": "Auth",
-      "description": "Se cadastrar e realizar o login"
+      "url": "http://127.0.0.1:60608",
+      "description": "Generated server url"
     }
   ],
   "paths": {
-    "/escalacao": {
-      "post": {
-        "summary": "escalar",
-        "deprecated": false,
-        "description": "",
+    "/editar/tecnico/{id}": {
+      "put": {
         "tags": [
-          "Escalacao"
+          "editar-controller"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/877c77b418b3b01b8c96d53ae1c43d6f"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/74e1214bc55921753cb2bc27a826b6c9"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "escalar",
-        "parameters": []
-      }
-    },
-    "/escalacao/teste": {
-      "post": {
-        "summary": "escalarNovo",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Escalacao"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/877c77b418b3b01b8c96d53ae1c43d6f"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/74e1214bc55921753cb2bc27a826b6c9"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "escalarNovo",
-        "parameters": []
-      }
-    },
-    "/vinculo/tecnico-clube": {
-      "post": {
-        "summary": "vincularTecnicoAoClube",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Vinculo"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/2ea2529b52e98bebb8119b34870e1896"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "vincularTecnicoAoClube",
-        "parameters": []
-      }
-    },
-    "/vinculo/clube/{clubeId}/tecnico/{tecnicoId}/desvincular": {
-      "delete": {
-        "summary": "desvincularTecnico",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Vinculo"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "desvincularTecnico",
+        "operationId": "atualizarTecnico",
         "parameters": [
           {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
+            "name": "id",
             "in": "path",
-            "description": "No comments found.",
             "required": true,
-            "example": 0,
-            "name": "clubeId"
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarTecnicoRequestDTO"
+              }
+            }
           },
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "tecnicoId"
-          }
-        ]
-      }
-    },
-    "/vinculo/clube/{clubeId}/jogador/{jogadorId}/desvincular": {
-      "delete": {
-        "summary": "desvincularJogador",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Vinculo"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "desvincularJogador",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "clubeId"
-          },
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "jogadorId"
-          }
-        ]
-      }
-    },
-    "/api/auth/registrar": {
-      "post": {
-        "summary": "registrar",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/7cf5a67d3136e8d45ff31b444f1f3696"
-              }
-            }
-          }
+          "required": true
         },
         "responses": {
           "200": {
@@ -264,748 +44,45 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/6fe317de4779be43f75c49e466fb4960"
+                  "$ref": "#/components/schemas/AtualizarTecnicoResponseDTO"
                 }
               }
             }
           }
         },
-        "operationId": "registrar",
-        "parameters": []
-      }
-    },
-    "/api/auth/login": {
-      "post": {
-        "summary": "login",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ce44d4e2e52bee991033cef4e23e3582"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/8bbfa18e19ff9913421cab6bfc60d8d7"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "login",
-        "parameters": []
-      }
-    },
-    "/simulacoes": {
-      "post": {
-        "summary": "simular",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Simulacao"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/40634a3278b737fc2bd71155c353c074"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/1a067f09c091ed3985218338ed76709a"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "simular",
-        "parameters": []
-      }
-    },
-    "/simulacoes/{campeonatoId}/rodadas/{rodadaId}/simulacoes": {
-      "post": {
-        "summary": "simularRodada",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Simulacao"
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object"
-              },
-              "examples": {
-                "json": {
-                  "summary": "test data",
-                  "value": "curl -X POST -i 'localhost:10300/simulacoes/{campeonatoId}/rodadas/{rodadaId}/simulacoes'"
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/1a067f09c091ed3985218338ed76709a"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "simularRodada",
-        "parameters": [
+        "security": [
           {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "campeonatoId"
-          },
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "rodadaId"
-          }
-        ]
-      }
-    },
-    "/buscar/clubes": {
-      "get": {
-        "summary": "listarClubes",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/b219e8dc608e87b51676c94beaa79d6e"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "listarClubes",
-        "parameters": []
-      }
-    },
-    "/buscar/tecnicos": {
-      "get": {
-        "summary": "listarTecnicos",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/a157f846ca44bd8dcf367c4fb837d356"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "listarTecnicos",
-        "parameters": []
-      }
-    },
-    "/buscar/jogadores": {
-      "post": {
-        "summary": "buscar",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/e824f635f6f1be93aa867f30c11c24b1"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responseSucessoCadastrarJogadores"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "buscar",
-        "parameters": []
-      }
-    },
-    "/buscar/campeonato/{id}/partidas-mata-mata": {
-      "get": {
-        "summary": "listarPartidasMataMata",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/2abeb538a92f71b698b9360d277f9754"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "listarPartidasMataMata",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "id do campeonato",
-            "required": true,
-            "example": 0,
-            "name": "id"
-          }
-        ]
-      }
-    },
-    "/buscar/buscar-tabela/campeonato/{idCampeonato}": {
-      "get": {
-        "summary": "buscar",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/1f292db1f758b24e4a31eafdc9e79316"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "buscar_1",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "idCampeonato"
-          }
-        ]
-      }
-    },
-    "/buscar/campeoes": {
-      "get": {
-        "summary": "listarCampeoes",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/1589c7726c8f7f81716ca65a0514f672"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "listarCampeoes",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "query",
-            "description": "No comments found.",
-            "required": false,
-            "example": 0,
-            "name": "campeonatoId"
-          }
-        ]
-      }
-    },
-    "/buscar/clube/{clubeId}/jogadores": {
-      "get": {
-        "summary": "listar",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Buscar"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/589122a929297936467bf5e6c078b976"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "listar",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "clubeId"
-          }
-        ]
-      }
-    },
-    "/cadastrar/clubes": {
-      "post": {
-        "summary": "cadastrar clubes",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Cadastrar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/c66f59469914eb1a5571a6efa9b418b8"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ab5ba9ace1cec917a1cc9e04f36ec7e9"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "cadastrar",
-        "parameters": []
-      }
-    },
-    "/cadastrar/jogadores": {
-      "post": {
-        "summary": "cadastrar Jogadores",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Cadastrar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/806ffdea1d3521775ef20bb9699e956c"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/1d715f82115b926ab45b5187ba29316d"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "cadastrarJogadores",
-        "parameters": []
-      }
-    },
-    "/cadastrar/campeonatos/{id}/rodadas": {
-      "post": {
-        "summary": "gerar Rodadas",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Cadastrar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/a3ee1ec5383e9ae84e9941fa46512116"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "gerarRodadas",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "id do campeonato",
-            "required": true,
-            "example": 0,
-            "name": "id"
-          }
-        ]
-      }
-    },
-    "/cadastrar/campeonatos": {
-      "post": {
-        "summary": "criar campeonatos, nesta rota não é necessario passar os clubes",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Cadastrar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/7b7d7bc9e4d09651eecbfcb8efc0f682"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/c9b9bdc5c80e186a9ada584a467e4833"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "criar",
-        "parameters": []
-      }
-    },
-    "/cadastrar/campeonatos-clubes": {
-      "post": {
-        "summary": "cadastrarCampeonato",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Cadastrar"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/7b7d7bc9e4d09651eecbfcb8efc0f682"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/c9b9bdc5c80e186a9ada584a467e4833"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "cadastrarCampeonato",
-        "parameters": []
-      }
-    },
-    "/excluir/clubes/{id}": {
-      "delete": {
-        "summary": "excluirClube",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Excluir"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "excluirClube",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "id do clube a ser excluído",
-            "required": true,
-            "example": 0,
-            "name": "id"
-          }
-        ]
-      }
-    },
-    "/excluir/tecnicos/{id}": {
-      "delete": {
-        "summary": "excluirTecnico",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Excluir"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "excluirTecnico",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "id do técnico a ser excluído",
-            "required": true,
-            "example": 0,
-            "name": "id"
-          }
-        ]
-      }
-    },
-    "/excluir/jogador/{jogadorId}": {
-      "delete": {
-        "summary": "excluir",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Excluir"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/f6f6f805c908a189ab7500898f369054"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "excluir",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "jogadorId"
-          }
-        ]
-      }
-    },
-    "/transferencias/comprar": {
-      "post": {
-        "summary": "comprar",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Transferencias"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/6f8149f0965b3541ac2942e9075c295b"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/b0023033b9abc16c46509ecbccaddc39"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "comprar",
-        "parameters": []
-      }
-    },
-    "/transferencias/jogadores/{id}/vender": {
-      "post": {
-        "summary": "venderJogador",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Transferencias"
-        ],
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/e705e029ece685afa5c92bee2004e11a"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "venderJogador",
-        "parameters": [
-          {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "id"
+            "bearerAuth": []
           }
         ]
       }
     },
     "/editar/jogador/{id}": {
       "put": {
-        "summary": "atualizarJogador",
-        "deprecated": false,
-        "description": "",
         "tags": [
-          "Editar"
+          "editar-controller"
+        ],
+        "operationId": "atualizarJogador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/responseSucessoCadastrarJogadores"
+                "$ref": "#/components/schemas/AtualizarJogadorRequestDTO"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1013,44 +90,45 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/1d715f82115b926ab45b5187ba29316d"
+                  "$ref": "#/components/schemas/JogadorResponseDTO"
                 }
               }
             }
           }
         },
-        "operationId": "atualizarJogador",
-        "parameters": [
+        "security": [
           {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "id"
+            "bearerAuth": []
           }
         ]
       }
     },
     "/editar/clube/{id}": {
       "put": {
-        "summary": "atualizarJogador",
-        "deprecated": false,
-        "description": "",
         "tags": [
-          "Editar"
+          "editar-controller"
+        ],
+        "operationId": "atualizarClube",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/99b787b1e79ba6f5be275dc1c3cdf6cd"
+                "$ref": "#/components/schemas/AtualizarClubeRequestDTO"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1058,41 +136,223 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/7d23e12261da9ae9173ce6080b956f9d"
+                  "$ref": "#/components/schemas/AtualizarClubeResponseDTO"
                 }
               }
             }
           }
         },
-        "operationId": "atualizarJogador_1",
-        "parameters": [
+        "security": [
           {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
-            "in": "path",
-            "description": "No comments found.",
-            "required": true,
-            "example": 0,
-            "name": "id"
+            "bearerAuth": []
           }
         ]
       }
     },
-    "/editar/tecnico/{id}": {
-      "put": {
-        "summary": "atualizarJogador",
-        "deprecated": false,
-        "description": "",
+    "/vinculos-classificacao": {
+      "get": {
         "tags": [
-          "Editar"
+          "vinculo-classificacao-controller"
         ],
+        "operationId": "listar",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VinculoClassificacaoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "vinculo-classificacao-controller"
+        ],
+        "operationId": "cadastrar",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/17c7951b660284b204bf08f4d765140e"
+                "$ref": "#/components/schemas/CadastrarVinculoClassificacaoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VinculoClassificacaoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculo/tecnico-clube": {
+      "post": {
+        "tags": [
+          "vinculo-controller"
+        ],
+        "operationId": "vincularTecnicoAoClube",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VinculoTecnicoClubeRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/transferencias/jogadores/{id}/vender": {
+      "post": {
+        "tags": [
+          "transferencias-controller"
+        ],
+        "operationId": "venderJogador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaJogadorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/transferencias/comprar": {
+      "post": {
+        "tags": [
+          "transferencias-controller"
+        ],
+        "operationId": "comprar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComprarJogadorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprarJogadorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas": {
+      "get": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "listar_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemporadaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "criar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarTemporadaRequestDTO"
               }
             }
           }
@@ -1103,44 +363,848 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/5d87b470ccea941c0f4eb0c8fe7ef0e7"
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
                 }
               }
             }
           }
         },
-        "operationId": "atualizarJogador_2",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/campeonatos/{campeonatoId}": {
+      "post": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "adicionarCampeonato",
         "parameters": [
           {
-            "schema": {
-              "format": "int64",
-              "type": "number"
-            },
+            "name": "temporadaId",
             "in": "path",
-            "description": "No comments found.",
             "required": true,
-            "example": 0,
-            "name": "id"
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "campeonatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/campeonatos/{campeonatoId}/clubes": {
+      "post": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "adicionarCampeonatoComClubes",
+        "parameters": [
+          {
+            "name": "temporadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "campeonatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdicionarCampeonatoComClubesRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/calendario/eventos/{eventoId}/simular": {
+      "post": {
+        "tags": [
+          "calendario-controller"
+        ],
+        "operationId": "simularPartidaDoUsuario",
+        "parameters": [
+          {
+            "name": "temporadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "eventoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/avancar": {
+      "post": {
+        "tags": [
+          "calendario-controller"
+        ],
+        "operationId": "avancar",
+        "parameters": [
+          {
+            "name": "temporadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvancoTemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/simulacoes": {
+      "post": {
+        "tags": [
+          "simulacao-controller"
+        ],
+        "operationId": "simular",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulacaoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/simulacoes/edicoes/{edicaoId}/rodadas/{rodadaId}/simulacoes": {
+      "post": {
+        "tags": [
+          "simulacao-controller"
+        ],
+        "operationId": "simularRodada",
+        "parameters": [
+          {
+            "name": "edicaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "rodadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimulacaoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/paises": {
+      "get": {
+        "tags": [
+          "pais-controller"
+        ],
+        "operationId": "listar_3",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaisResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "pais-controller"
+        ],
+        "operationId": "cadastrar_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarPaisRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaisResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/fases-campeonato": {
+      "post": {
+        "tags": [
+          "fase-campeonato-controller"
+        ],
+        "operationId": "cadastrar_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarFaseCampeonatoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaseCampeonatoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/escalacao": {
+      "post": {
+        "tags": [
+          "escalacao-controller"
+        ],
+        "operationId": "escalar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalacaoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalacaoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/escalacao/teste": {
+      "post": {
+        "tags": [
+          "escalacao-controller"
+        ],
+        "operationId": "escalarNovo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalacaoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalacaoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cotas-estaduais": {
+      "post": {
+        "tags": [
+          "cota-estadual-controller"
+        ],
+        "operationId": "cadastrar_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarCotaEstadualRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotaEstadualResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cadastrar/jogadores": {
+      "post": {
+        "tags": [
+          "cadastrar-controller"
+        ],
+        "operationId": "cadastrarJogadores",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogadorLoteRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JogadorResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cadastrar/edicoes/{id}/rodadas": {
+      "post": {
+        "tags": [
+          "cadastrar-controller"
+        ],
+        "operationId": "gerarRodadas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GerarRodadasResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cadastrar/clubes": {
+      "post": {
+        "tags": [
+          "cadastrar-controller"
+        ],
+        "operationId": "cadastrar_4",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarClubeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cadastrar/campeonatos": {
+      "post": {
+        "tags": [
+          "cadastrar-controller"
+        ],
+        "operationId": "criar_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarCampeonatoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampeonatoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cadastrar/campeonatos-clubes": {
+      "post": {
+        "tags": [
+          "cadastrar-controller"
+        ],
+        "operationId": "cadastrarCampeonato",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarCampeonatoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampeonatoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/jogadores": {
+      "post": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "buscar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JogadorFiltroDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JogadorResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/registrar": {
+      "post": {
+        "tags": [
+          "auth-controller"
+        ],
+        "operationId": "registrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastrarTecnicoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TecnicoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "auth-controller"
+        ],
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/temporadas/{id}/iniciar": {
+      "patch": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "iniciar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{id}/finalizar": {
+      "patch": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "finalizar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ]
       }
     },
     "/editar/clube-saldo": {
       "patch": {
-        "summary": "atualizarSaldo",
-        "deprecated": false,
-        "description": "",
         "tags": [
-          "Editar"
+          "editar-controller"
         ],
+        "operationId": "atualizarSaldo",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/5c015c59316d04446a6d43c940cacce1"
+                "$ref": "#/components/schemas/AtualizarSaldoRequestDTO"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1148,1195 +1212,3141 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/d5adf57cf04660fcd90e4230157a2a7c"
+                  "$ref": "#/components/schemas/AtualizarSaldoResponseDTO"
                 }
               }
             }
           }
         },
-        "operationId": "atualizarSaldo",
-        "parameters": []
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/editar/campeonato/{id}/periodo": {
+      "patch": {
+        "tags": [
+          "editar-controller"
+        ],
+        "operationId": "atualizarPeriodoCampeonato",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarPeriodoCampeonatoRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtualizarPeriodoCampeonatoResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculos-classificacao/campeonatos/{campeonatoId}": {
+      "get": {
+        "tags": [
+          "vinculo-classificacao-controller"
+        ],
+        "operationId": "listarPorCampeonato",
+        "parameters": [
+          {
+            "name": "campeonatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VinculoClassificacaoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculo/tecnico/{tecnicoId}/clube": {
+      "get": {
+        "tags": [
+          "vinculo-controller"
+        ],
+        "operationId": "buscarClube",
+        "parameters": [
+          {
+            "name": "tecnicoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TecnicoClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculo/meu-clube": {
+      "get": {
+        "tags": [
+          "vinculo-controller"
+        ],
+        "operationId": "buscarMeuClube",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TecnicoClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/calendario": {
+      "get": {
+        "tags": [
+          "calendario-controller"
+        ],
+        "operationId": "listar_2",
+        "parameters": [
+          {
+            "name": "temporadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "clubeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventoCalendarioResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{temporadaId}/calendario/proximo": {
+      "get": {
+        "tags": [
+          "calendario-controller"
+        ],
+        "operationId": "proximo",
+        "parameters": [
+          {
+            "name": "temporadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventoCalendarioResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/temporadas/{id}": {
+      "get": {
+        "tags": [
+          "temporada-controller"
+        ],
+        "operationId": "buscarPorId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporadaResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/financeiro/meu-clube": {
+      "get": {
+        "tags": [
+          "financeiro-controller"
+        ],
+        "operationId": "meuClube",
+        "parameters": [
+          {
+            "name": "ultimasTransacoes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "mesesProjecao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelFinanceiroClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/financeiro/meu-clube/extrato": {
+      "get": {
+        "tags": [
+          "financeiro-controller"
+        ],
+        "operationId": "extratoDoMeuClube",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtratoClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/financeiro/clubes/{clubeId}/painel": {
+      "get": {
+        "tags": [
+          "financeiro-controller"
+        ],
+        "operationId": "painel",
+        "parameters": [
+          {
+            "name": "clubeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ultimasTransacoes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "mesesProjecao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelFinanceiroClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/financeiro/clubes/{clubeId}/extrato": {
+      "get": {
+        "tags": [
+          "financeiro-controller"
+        ],
+        "operationId": "extrato",
+        "parameters": [
+          {
+            "name": "clubeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtratoClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/fases-campeonato/campeonatos/{campeonatoId}": {
+      "get": {
+        "tags": [
+          "fase-campeonato-controller"
+        ],
+        "operationId": "listarPorCampeonato_1",
+        "parameters": [
+          {
+            "name": "campeonatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FaseCampeonatoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cotas-estaduais/campeonatos/{campeonatoId}": {
+      "get": {
+        "tags": [
+          "cota-estadual-controller"
+        ],
+        "operationId": "listarPorCampeonato_2",
+        "parameters": [
+          {
+            "name": "campeonatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CotaEstadualResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/tecnicos": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "listarTecnicos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TecnicoBuscaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/rodadas-nao-finalizadas": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "buscarRodadasNaoFinalizadas",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RodadaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/edicoes/{edicaoId}/rodadas": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "buscarRodadasPorEdicao",
+        "parameters": [
+          {
+            "name": "edicaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RodadaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/edicao/{id}/partidas-mata-mata": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "listarPartidasMataMata",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartidaMataMataResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/clubes": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "listarClubes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClubeBuscaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/clube/{clubeId}/jogadores": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "listar_4",
+        "parameters": [
+          {
+            "name": "clubeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JogadoresDoClubeResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/campeonatos": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "buscarTodos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampeonatoBuscaResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/campeoes": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "listarCampeoes",
+        "parameters": [
+          {
+            "name": "edicaoId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampeaoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/buscar/buscar-tabela/edicao/{idEdicao}": {
+      "get": {
+        "tags": [
+          "buscar-controller"
+        ],
+        "operationId": "buscar_1",
+        "parameters": [
+          {
+            "name": "idEdicao",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TabelaCampeonatoResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculos-classificacao/{id}": {
+      "delete": {
+        "tags": [
+          "vinculo-classificacao-controller"
+        ],
+        "operationId": "remover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculo/clube/{clubeId}/tecnico/{tecnicoId}/desvincular": {
+      "delete": {
+        "tags": [
+          "vinculo-controller"
+        ],
+        "operationId": "desvincularTecnico",
+        "parameters": [
+          {
+            "name": "clubeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "tecnicoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/vinculo/clube/{clubeId}/jogador/{jogadorId}/desvincular": {
+      "delete": {
+        "tags": [
+          "vinculo-controller"
+        ],
+        "operationId": "desvincularJogador",
+        "parameters": [
+          {
+            "name": "clubeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "jogadorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/fases-campeonato/{id}": {
+      "delete": {
+        "tags": [
+          "fase-campeonato-controller"
+        ],
+        "operationId": "remover_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/excluir/tecnicos/{id}": {
+      "delete": {
+        "tags": [
+          "excluir-controller"
+        ],
+        "operationId": "excluirTecnico",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/excluir/jogador/{jogadorId}": {
+      "delete": {
+        "tags": [
+          "excluir-controller"
+        ],
+        "operationId": "excluir",
+        "parameters": [
+          {
+            "name": "jogadorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/excluir/clubes/{id}": {
+      "delete": {
+        "tags": [
+          "excluir-controller"
+        ],
+        "operationId": "excluirClube",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/cotas-estaduais/{id}": {
+      "delete": {
+        "tags": [
+          "cota-estadual-controller"
+        ],
+        "operationId": "remover_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     }
   },
   "components": {
     "schemas": {
-      "ab5ba9ace1cec917a1cc9e04f36ec7e9": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "estado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "d751713988987e9331980363e24189ce": {},
-      "1f292db1f758b24e4a31eafdc9e79316": {
-        "type": "object",
-        "properties": {
-          "campeonatoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nomeCampeonato": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "tabela": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/0dbfa4997ff84dcdd8e0a1be47d7faac"
-            }
-          }
-        }
-      },
-      "responseSucessoCadastrarJogadores": {
+      "AtualizarTecnicoRequestDTO": {
         "type": "object",
         "properties": {
           "nome": {
-            "format": "string",
-            "description": "nome do jogador",
-            "type": "string"
-          },
-          "posicao": {
-            "format": "string",
-            "description": "posição em que atua",
-            "type": "string"
-          },
-          "forca": {
-            "format": "int32",
-            "description": "força do jogador",
-            "type": "integer",
-            "example": 0
-          },
-          "diferenciado": {
-            "format": "boolean",
-            "description": "possui habilidades extras",
-            "type": "boolean",
-            "example": true
-          },
-          "identificacaoComClube": {
-            "format": "boolean",
-            "description": "jogador com identificação com o clube em que atua",
-            "type": "boolean",
-            "example": true
-          },
-          "valorMercado": {
-            "format": "number",
-            "description": "Valor para compra do passe do jogador",
-            "type": "number",
-            "example": "0"
-          },
-          "clubeId": {
-            "format": "int64",
-            "description": "Clube que esta vinculado",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "806ffdea1d3521775ef20bb9699e956c": {
-        "type": "object",
-        "properties": {
-          "jogadores": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/bbfb15d0c78726223ddbc8d57b98e463"
-            }
-          }
-        }
-      },
-      "7d23e12261da9ae9173ce6080b956f9d": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "estado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "saldo": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
-          },
-          "tecnicoId": {
-            "$ref": "#/components/schemas/aa7c9c3e69d7020c1873894b611404f0"
-          }
-        }
-      },
-      "c66f59469914eb1a5571a6efa9b418b8": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "estado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "5d87b470ccea941c0f4eb0c8fe7ef0e7": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "email": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "senha": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           }
         }
       },
-      "b856f47a90a32ee8b3daa733bd4962ba": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "posicao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "9053efd5c83fc09e1a12df778daf3cde": {
+      "AtualizarTecnicoResponseDTO": {
         "type": "object",
         "properties": {
           "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
+            "type": "integer",
+            "format": "int64"
           },
           "nome": {
-            "format": "string",
-            "description": "No comments found.",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "AtualizarJogadorRequestDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
             "type": "string"
           },
           "posicao": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "forca": {
-            "format": "int32",
-            "description": "No comments found.",
             "type": "integer",
-            "example": 0
+            "format": "int32"
           },
           "diferenciado": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "identificacaoComClube": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
+          },
+          "valorMercado": {
+            "type": "number"
+          },
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
-      "40634a3278b737fc2bd71155c353c074": {
-        "type": "object",
-        "properties": {
-          "clubeMandanteId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "clubeVisitanteId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "escalacaoMandanteId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "1d715f82115b926ab45b5187ba29316d": {
+      "JogadorResponseDTO": {
         "type": "object",
         "properties": {
           "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
+            "type": "integer",
+            "format": "int64"
           },
           "nome": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "posicao": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "forca": {
-            "format": "int32",
-            "description": "No comments found.",
             "type": "integer",
-            "example": 0
+            "format": "int32"
           },
           "diferenciado": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "identificacaoComClube": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "nomeClube": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "valorMercado": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
+            "type": "number"
           }
         }
       },
-      "b219e8dc608e87b51676c94beaa79d6e": {
+      "AtualizarClubeRequestDTO": {
         "type": "object",
         "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
           "nome": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "estado": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "pais": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "saldo": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
+            "type": "number"
           },
-          "tecnico": {
-            "$ref": "#/components/schemas/aa7c9c3e69d7020c1873894b611404f0"
+          "tecnicoId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
-      "f6f6f805c908a189ab7500898f369054": {
+      "AtualizarClubeResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "saldo": {
+            "type": "number"
+          },
+          "tecnicoId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CadastrarVinculoClassificacaoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "campeonatoOrigemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoDestinoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentido": {
+            "type": "string",
+            "enum": [
+              "ACESSO",
+              "REBAIXAMENTO"
+            ]
+          },
+          "criterio": {
+            "type": "string",
+            "enum": [
+              "MELHORES",
+              "PIORES",
+              "CAMPEAO"
+            ]
+          },
+          "faseDeEntradaOrdem": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VinculoClassificacaoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoOrigemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoOrigemNome": {
+            "type": "string"
+          },
+          "campeonatoDestinoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoDestinoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentido": {
+            "type": "string",
+            "enum": [
+              "ACESSO",
+              "REBAIXAMENTO"
+            ]
+          },
+          "criterio": {
+            "type": "string",
+            "enum": [
+              "MELHORES",
+              "PIORES",
+              "CAMPEAO"
+            ]
+          },
+          "faseDeEntradaOrdem": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VinculoTecnicoClubeRequestDTO": {
+        "type": "object",
+        "properties": {
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tecnicoId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MensagemResponseDTO": {
         "type": "object",
         "properties": {
           "mensagem": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           }
         }
       },
-      "6f8149f0965b3541ac2942e9075c295b": {
-        "type": "object",
-        "properties": {
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "jogadorId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "9cd7905956c85d92291949a453580249": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "posicao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "d5adf57cf04660fcd90e4230157a2a7c": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "estado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "saldoAtualizado": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
-          },
-          "tecnico": {
-            "$ref": "#/components/schemas/fa5100ef06c29a3e8e2af994f2626563"
-          }
-        }
-      },
-      "1589c7726c8f7f81716ca65a0514f672": {
-        "type": "object",
-        "properties": {
-          "campeonatoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nomeCampeonato": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "clubeCampeaoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nomeClubeCampeao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pontos": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "vitorias": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "empates": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "derrotas": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "saldoGols": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          }
-        }
-      },
-      "1a067f09c091ed3985218338ed76709a": {
-        "type": "object",
-        "properties": {
-          "nomeMandante": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "golsMandante": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "nomeVisitante": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "golsVisitante": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "resultado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "a157f846ca44bd8dcf367c4fb837d356": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "senha": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "e824f635f6f1be93aa867f30c11c24b1": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "forca": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "posicao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "2ea2529b52e98bebb8119b34870e1896": {
-        "type": "object",
-        "properties": {
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "tecnicoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "74e1214bc55921753cb2bc27a826b6c9": {
-        "type": "object",
-        "properties": {
-          "nomeClube": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "formacao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "titulares": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/9cd7905956c85d92291949a453580249"
-            }
-          },
-          "reservas": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/b856f47a90a32ee8b3daa733bd4962ba"
-            }
-          }
-        }
-      },
-      "17c7951b660284b204bf08f4d765140e": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "senha": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "fa5100ef06c29a3e8e2af994f2626563": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "8bbfa18e19ff9913421cab6bfc60d8d7": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "token": {
-            "format": "string",
-            "description": "token",
-            "type": "string"
-          }
-        }
-      },
-      "877c77b418b3b01b8c96d53ae1c43d6f": {
-        "type": "object",
-        "properties": {
-          "clubeId": {
-            "format": "int64",
-            "description": "id do clube",
-            "type": "number",
-            "example": 0
-          },
-          "titulares": {
-            "description": "jogadores titulares",
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "example": "1, 2"
-          },
-          "reservas": {
-            "description": "jogadores reservas",
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "example": "1, 2"
-          },
-          "formacao": {
-            "format": "string",
-            "description": "formação",
-            "type": "string"
-          }
-        }
-      },
-      "5c015c59316d04446a6d43c940cacce1": {
-        "type": "object",
-        "properties": {
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "valor": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
-          }
-        }
-      },
-      "99b787b1e79ba6f5be275dc1c3cdf6cd": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "estado": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "saldo": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
-          },
-          "tecnicoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "b0023033b9abc16c46509ecbccaddc39": {
-        "type": "object",
-        "properties": {
-          "idTransacao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "jogadorId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "descricao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "valorTransacao": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
-          },
-          "data": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string",
-            "example": "yyyy-MM-dd HH:mm:ss"
-          }
-        }
-      },
-      "e705e029ece685afa5c92bee2004e11a": {
+      "VendaJogadorResponseDTO": {
         "type": "object",
         "properties": {
           "jogadorId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
+            "type": "integer",
+            "format": "int64"
           },
           "nomeJogador": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "clubeAnterior": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "clubeComprador": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "valorTransacao": {
-            "format": "number",
-            "description": "No comments found.",
-            "type": "number",
-            "example": "0"
+            "type": "number"
           },
           "motivoEscolhaComprador": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           }
         }
       },
-      "6fe317de4779be43f75c49e466fb4960": {
+      "ComprarJogadorRequest": {
+        "type": "object",
+        "properties": {
+          "jogadorId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ComprarJogadorResponse": {
+        "type": "object",
+        "properties": {
+          "idTransacao": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jogadorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valorTransacao": {
+            "type": "number"
+          },
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CriarTemporadaRequestDTO": {
+        "type": "object",
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TemporadaCampeonatoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "edicaoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "emAndamento": {
+            "type": "boolean"
+          },
+          "dataInicioPrevista": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataFimPrevista": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "TemporadaResponseDTO": {
         "type": "object",
         "properties": {
           "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
+            "type": "integer",
+            "format": "int64"
           },
           "nome": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
-      },
-      "defaultPrimitive": {
-        "format": "string",
-        "type": "string"
-      },
-      "589122a929297936467bf5e6c078b976": {
-        "type": "object",
-        "properties": {
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nomeClube": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "jogadores": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/9053efd5c83fc09e1a12df778daf3cde"
-            }
-          }
-        }
-      },
-      "0dbfa4997ff84dcdd8e0a1be47d7faac": {
-        "type": "object",
-        "properties": {
-          "posicao": {
-            "format": "int32",
-            "description": "No comments found.",
+          "ano": {
             "type": "integer",
-            "example": 0
-          },
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nomeClube": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pontos": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "vitorias": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "empates": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "derrotas": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "golsMarcados": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "golsSofridos": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "saldoGols": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          }
-        }
-      },
-      "bbfb15d0c78726223ddbc8d57b98e463": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "posicao": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "forca": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "diferenciado": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
-          },
-          "identificacaoComClube": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
-          },
-          "clubeId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          }
-        }
-      },
-      "a3ee1ec5383e9ae84e9941fa46512116": {
-        "type": "object",
-        "properties": {
-          "campeonatoId": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "totalRodadas": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "totalPartidas": {
-            "format": "int32",
-            "description": "No comments found.",
-            "type": "integer",
-            "example": 0
-          },
-          "grupos": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/5e0f4b549a19a9aac202c99ecf1a4c03"
-            }
-          }
-        }
-      },
-      "7b7d7bc9e4d09651eecbfcb8efc0f682": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "pais": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
+            "format": "int32"
           },
           "estado": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
-          "clubes": {
-            "description": "No comments found.",
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataAtual": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataEncerramento": {
+            "type": "string",
+            "format": "date"
+          },
+          "calendarioGerado": {
+            "type": "boolean"
+          },
+          "campeonatos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemporadaCampeonatoResponseDTO"
+            }
+          }
+        }
+      },
+      "AdicionarCampeonatoComClubesRequestDTO": {
+        "type": "object",
+        "properties": {
+          "clubesIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "JogadorPartidaResponseDTO": {
+        "type": "object",
+        "properties": {
+          "jogadorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "number",
+            "format": "double"
+          },
+          "gols": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cartoesAmarelos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cartoesVermelhos": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SimulacaoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "nomeMandante": {
+            "type": "string"
+          },
+          "golsMandante": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nomeVisitante": {
+            "type": "string"
+          },
+          "golsVisitante": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resultado": {
+            "type": "string"
+          },
+          "jogadoresQueFizeramGolsMandante": {
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "example": "\"0,0\""
+            }
+          },
+          "jogadoresQueFizeramGolsVisitante": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notasJogadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorPartidaResponseDTO"
+            }
+          },
+          "melhorJogador": {
+            "$ref": "#/components/schemas/JogadorPartidaResponseDTO"
+          },
+          "cartoesAmarelos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cartoesVermelhos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
-      "ce44d4e2e52bee991033cef4e23e3582": {
+      "AvancoTemporadaResponseDTO": {
         "type": "object",
         "properties": {
+          "temporadaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dataAtual": {
+            "type": "string",
+            "format": "date"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "AGUARDANDO_USUARIO",
+              "SEM_PENDENCIAS",
+              "LIMITE_ATINGIDO",
+              "ERRO"
+            ]
+          },
+          "partidasSimuladas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resultados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultadoPartidaResumoDTO"
+            }
+          },
+          "proximoEvento": {
+            "$ref": "#/components/schemas/EventoCalendarioResponseDTO"
+          },
+          "podeFinalizar": {
+            "type": "boolean"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
+      "EventoCalendarioResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          },
+          "edicaoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoNome": {
+            "type": "string"
+          },
+          "rodada": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "partidaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "partidaMataMata": {
+            "type": "boolean"
+          },
+          "mandanteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mandante": {
+            "type": "string"
+          },
+          "visitanteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitante": {
+            "type": "string"
+          },
+          "golsMandante": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "golsVisitante": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "envolveClubeDoUsuario": {
+            "type": "boolean"
+          },
+          "mensagemErro": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultadoPartidaResumoDTO": {
+        "type": "object",
+        "properties": {
+          "eventoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "campeonato": {
+            "type": "string"
+          },
+          "mandante": {
+            "type": "string"
+          },
+          "golsMandante": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitante": {
+            "type": "string"
+          },
+          "golsVisitante": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SimulacaoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "clubeMandanteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clubeVisitanteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "escalacaoMandanteId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CadastrarPaisRequestDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "continente": {
+            "type": "string",
+            "enum": [
+              "AMERICA_DO_SUL",
+              "AMERICA_DO_NORTE",
+              "AMERICA_CENTRAL",
+              "EUROPA",
+              "AFRICA",
+              "ASIA",
+              "OCEANIA"
+            ]
+          }
+        }
+      },
+      "PaisResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "continente": {
+            "type": "string",
+            "enum": [
+              "AMERICA_DO_SUL",
+              "AMERICA_DO_NORTE",
+              "AMERICA_CENTRAL",
+              "EUROPA",
+              "AFRICA",
+              "ASIA",
+              "OCEANIA"
+            ]
+          }
+        }
+      },
+      "CadastrarFaseCampeonatoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "JOGO_UNICO",
+              "IDA_E_VOLTA"
+            ]
+          }
+        }
+      },
+      "FaseCampeonatoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "JOGO_UNICO",
+              "IDA_E_VOLTA"
+            ]
+          }
+        }
+      },
+      "EscalacaoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "titulares": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "reservas": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "formacao": {
+            "type": "string"
+          }
+        }
+      },
+      "EscalacaoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "nomeClube": {
+            "type": "string"
+          },
+          "formacao": {
+            "type": "string"
+          },
+          "titulares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorEscaladoDTO"
+            }
+          },
+          "reservas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorEscaladoDTO"
+            }
+          }
+        }
+      },
+      "JogadorEscaladoDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "string"
+          }
+        }
+      },
+      "CadastrarCotaEstadualRequestDTO": {
+        "type": "object",
+        "properties": {
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "faseDeEntradaOrdem": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CotaEstadualResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonatoNome": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "faseDeEntradaOrdem": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "JogadorLoteRequestDTO": {
+        "type": "object",
+        "properties": {
+          "jogadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorRequestDTO"
+            }
+          }
+        }
+      },
+      "JogadorRequestDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "string"
+          },
+          "forca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diferenciado": {
+            "type": "boolean"
+          },
+          "identificacaoComClube": {
+            "type": "boolean"
+          },
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "GerarRodadasResponseDTO": {
+        "type": "object",
+        "properties": {
+          "edicaoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalRodadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPartidas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoResponseDTO"
+            }
+          }
+        }
+      },
+      "GrupoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "clubes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CadastrarClubeRequest": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "ehSelecao": {
+            "type": "boolean"
+          },
+          "precoIngresso": {
+            "type": "number"
+          }
+        }
+      },
+      "ClubeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          }
+        }
+      },
+      "CriarCampeonatoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "abrangencia": {
+            "type": "string",
+            "enum": [
+              "NACIONAL",
+              "ESTADUAL",
+              "CONTINENTAL",
+              "MUNDIAL",
+              "COPA_NACIONAL",
+              "COPA_INTERNACIONAL",
+              "COPA_DO_MUNDO",
+              "CAMPEONATO_SELECOES"
+            ]
+          },
+          "premiacaoCampeao": {
+            "type": "number"
+          },
+          "premiacaoVice": {
+            "type": "number"
+          },
+          "mesInicio": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesFim": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clubes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "PONTOS_CORRIDOS",
+              "MATA_MATA"
+            ]
+          }
+        }
+      },
+      "CampeonatoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "clubes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "JogadorFiltroDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "forca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "posicao": {
+            "type": "string"
+          }
+        }
+      },
+      "CadastrarTecnicoRequest": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
           "email": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "senha": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           }
         }
       },
-      "2abeb538a92f71b698b9360d277f9754": {
+      "TecnicoResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "TECNICO"
+            ]
+          }
+        }
+      },
+      "AtualizarSaldoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "valor": {
+            "type": "number"
+          }
+        }
+      },
+      "AtualizarSaldoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "saldoAtualizado": {
+            "type": "number"
+          },
+          "tecnico": {
+            "$ref": "#/components/schemas/TecnicoDTO"
+          }
+        }
+      },
+      "TecnicoDTO": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "AtualizarPeriodoCampeonatoRequestDTO": {
+        "type": "object",
+        "properties": {
+          "mesInicio": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesFim": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AtualizarPeriodoCampeonatoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "mesInicio": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesFim": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "edicoesAtualizadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "edicoesMantidas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TecnicoClubeResponseDTO": {
+        "type": "object",
+        "properties": {
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clubeNome": {
+            "type": "string"
+          },
+          "clubeEstado": {
+            "type": "string"
+          },
+          "clubePais": {
+            "type": "string"
+          },
+          "clubeSaldo": {
+            "type": "number"
+          }
+        }
+      },
+      "CicloPadrao": {
+        "type": "object",
+        "properties": {
+          "cotaTv": {
+            "type": "number"
+          },
+          "patrocinio": {
+            "type": "number"
+          },
+          "salario": {
+            "type": "number"
+          },
+          "bilheteriaMediaPorJogo": {
+            "type": "number"
+          },
+          "bilheteriaEstimadaPorCiclo": {
+            "type": "number"
+          },
+          "resultadoEstimado": {
+            "type": "number"
+          }
+        }
+      },
+      "ClubeInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "saldoAtual": {
+            "type": "number"
+          },
+          "saldoAntesDosRegistros": {
+            "type": "number"
+          },
+          "precoIngresso": {
+            "type": "number"
+          },
+          "precoEfetivo": {
+            "type": "number"
+          },
+          "usaPrecoPadrao": {
+            "type": "boolean"
+          },
+          "temTecnico": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Elenco": {
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valorTotal": {
+            "type": "number"
+          },
+          "valorMedio": {
+            "type": "number"
+          },
+          "forcaMedia": {
+            "type": "number",
+            "format": "double"
+          },
+          "folhaPorCiclo": {
+            "type": "number"
+          },
+          "cotaTvPorCiclo": {
+            "type": "number"
+          },
+          "patrocinioPorCiclo": {
+            "type": "number"
+          },
+          "maioresSalarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorSalario"
+            }
+          }
+        }
+      },
+      "Endividamento": {
+        "type": "object",
+        "properties": {
+          "divida": {
+            "type": "number"
+          },
+          "limite": {
+            "type": "number"
+          },
+          "margem": {
+            "type": "number"
+          },
+          "percentualDoLimiteUsado": {
+            "type": "number",
+            "format": "double"
+          },
+          "risco": {
+            "type": "string"
+          },
+          "tecnicoPodeSerDemitido": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EvolucaoMensal": {
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string"
+          },
+          "receitas": {
+            "type": "number"
+          },
+          "despesas": {
+            "type": "number"
+          },
+          "resultado": {
+            "type": "number"
+          },
+          "saldoAcumulado": {
+            "type": "number"
+          },
+          "liquidoPorCategoria": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "ItemProjecao": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "TRANSFERENCIA",
+              "PREMIACAO",
+              "SALARIO",
+              "BILHETERIA",
+              "AJUSTE",
+              "COTA_TV",
+              "PATROCINIO"
+            ]
+          },
+          "valor": {
+            "type": "number"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "saldoProjetado": {
+            "type": "number"
+          }
+        }
+      },
+      "JogadorSalario": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "string"
+          },
+          "forca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valorMercado": {
+            "type": "number"
+          },
+          "salarioPorCiclo": {
+            "type": "number"
+          }
+        }
+      },
+      "PainelFinanceiroClubeResponseDTO": {
+        "type": "object",
+        "properties": {
+          "clube": {
+            "$ref": "#/components/schemas/ClubeInfo"
+          },
+          "dataAtualDoJogo": {
+            "type": "string",
+            "format": "date"
+          },
+          "resumoGeral": {
+            "$ref": "#/components/schemas/Resumo"
+          },
+          "porCategoria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorCategoria"
+            }
+          },
+          "porTemporada": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorTemporada"
+            }
+          },
+          "evolucaoMensal": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolucaoMensal"
+            }
+          },
+          "ultimasTransacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transacao"
+            }
+          },
+          "elenco": {
+            "$ref": "#/components/schemas/Elenco"
+          },
+          "endividamento": {
+            "$ref": "#/components/schemas/Endividamento"
+          },
+          "projecao": {
+            "$ref": "#/components/schemas/Projecao"
+          }
+        }
+      },
+      "PorCategoria": {
+        "type": "object",
+        "properties": {
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "TRANSFERENCIA",
+              "PREMIACAO",
+              "SALARIO",
+              "BILHETERIA",
+              "AJUSTE",
+              "COTA_TV",
+              "PATROCINIO"
+            ]
+          },
+          "receitas": {
+            "type": "number"
+          },
+          "despesas": {
+            "type": "number"
+          },
+          "liquido": {
+            "type": "number"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PorTemporada": {
+        "type": "object",
+        "properties": {
+          "temporadaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ano": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "receitas": {
+            "type": "number"
+          },
+          "despesas": {
+            "type": "number"
+          },
+          "resultado": {
+            "type": "number"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PremioPotencial": {
+        "type": "object",
+        "properties": {
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "campeonato": {
+            "type": "string"
+          },
+          "campeao": {
+            "type": "number"
+          },
+          "vice": {
+            "type": "number"
+          }
+        }
+      },
+      "Premissas": {
+        "type": "object",
+        "properties": {
+          "rodadasPorCiclo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesesProjecao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valorElenco": {
+            "type": "number"
+          },
+          "forcaMedia": {
+            "type": "number",
+            "format": "double"
+          },
+          "percentualSalario": {
+            "type": "number"
+          },
+          "percentualCotaTv": {
+            "type": "number"
+          },
+          "percentualPatrocinio": {
+            "type": "number"
+          },
+          "precoIngressoEfetivo": {
+            "type": "number"
+          }
+        }
+      },
+      "Projecao": {
+        "type": "object",
+        "properties": {
+          "disponivel": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "premissas": {
+            "$ref": "#/components/schemas/Premissas"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemProjecao"
+            }
+          },
+          "porMes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjecaoMensal"
+            }
+          },
+          "saldoFinalProjetado": {
+            "type": "number"
+          },
+          "totalReceitas": {
+            "type": "number"
+          },
+          "totalDespesas": {
+            "type": "number"
+          },
+          "premiosPotenciais": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremioPotencial"
+            }
+          },
+          "cicloPadrao": {
+            "$ref": "#/components/schemas/CicloPadrao"
+          }
+        }
+      },
+      "ProjecaoMensal": {
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string"
+          },
+          "receitas": {
+            "type": "number"
+          },
+          "despesas": {
+            "type": "number"
+          },
+          "resultado": {
+            "type": "number"
+          },
+          "saldoProjetado": {
+            "type": "number"
+          }
+        }
+      },
+      "Resumo": {
+        "type": "object",
+        "properties": {
+          "totalReceitas": {
+            "type": "number"
+          },
+          "totalDespesas": {
+            "type": "number"
+          },
+          "resultado": {
+            "type": "number"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "primeiraData": {
+            "type": "string",
+            "format": "date"
+          },
+          "ultimaData": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Transacao": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valor": {
+            "type": "number"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "TRANSFERENCIA",
+              "PREMIACAO",
+              "SALARIO",
+              "BILHETERIA",
+              "AJUSTE",
+              "COTA_TV",
+              "PATROCINIO"
+            ]
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "jogadorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataJogo": {
+            "type": "string",
+            "format": "date"
+          },
+          "temporadaId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "saldoApos": {
+            "type": "number"
+          }
+        }
+      },
+      "ExtratoClubeResponseDTO": {
+        "type": "object",
+        "properties": {
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clubeNome": {
+            "type": "string"
+          },
+          "saldoAtual": {
+            "type": "number"
+          },
+          "transacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtratoItemResponseDTO"
+            }
+          }
+        }
+      },
+      "ExtratoItemResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valor": {
+            "type": "number"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "TRANSFERENCIA",
+              "PREMIACAO",
+              "SALARIO",
+              "BILHETERIA",
+              "AJUSTE",
+              "COTA_TV",
+              "PATROCINIO"
+            ]
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "jogadorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TecnicoBuscaResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "TECNICO"
+            ]
+          }
+        }
+      },
+      "RodadaResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finalizada": {
+            "type": "boolean"
+          },
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PartidaMataMataResponseDTO": {
         "type": "object",
         "properties": {
           "campeonato": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "fase": {
-            "format": "enum",
-            "description": "No comments found.",
             "type": "string",
             "enum": [
               "OITAVAS",
               "QUARTAS",
               "SEMIFINAL",
               "FINAL"
-            ],
-            "example": "OITAVAS"
+            ]
           },
           "clubeMandante": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "clubeVisitante": {
-            "format": "string",
-            "description": "No comments found.",
             "type": "string"
           },
           "finalizada": {
-            "format": "boolean",
-            "description": "No comments found.",
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
-      "c9b9bdc5c80e186a9ada584a467e4833": {
+      "ClubeBuscaResponseDTO": {
         "type": "object",
         "properties": {
           "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
+            "type": "integer",
+            "format": "int64"
           },
           "nome": {
-            "format": "string",
-            "description": "No comments found.",
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "pais": {
+            "type": "string"
+          },
+          "ehSelecao": {
+            "type": "boolean"
+          },
+          "saldo": {
+            "type": "number"
+          },
+          "precoIngresso": {
+            "type": "number"
+          },
+          "tecnico": {
+            "$ref": "#/components/schemas/TecnicoBuscaResponseDTO"
+          },
+          "tecnicoId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "JogadorDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "string"
+          },
+          "forca": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diferenciado": {
+            "type": "boolean"
+          },
+          "identificacaoComClube": {
+            "type": "boolean"
+          }
+        }
+      },
+      "JogadoresDoClubeResponseDTO": {
+        "type": "object",
+        "properties": {
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nomeClube": {
+            "type": "string"
+          },
+          "jogadores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JogadorDTO"
+            }
+          }
+        }
+      },
+      "CampeonatoBuscaResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nome": {
             "type": "string"
           },
           "tipo": {
-            "format": "string",
-            "description": "No comments found.",
+            "type": "string",
+            "enum": [
+              "PONTOS_CORRIDOS",
+              "MATA_MATA"
+            ]
+          },
+          "quantidadeDeClubes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pais": {
             "type": "string"
           },
-          "clubes": {
-            "description": "No comments found.",
+          "mesInicio": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mesFim": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CampeaoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nomeCampeonato": {
+            "type": "string"
+          },
+          "clubeCampeaoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nomeClubeCampeao": {
+            "type": "string"
+          },
+          "pontos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vitorias": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "empates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "derrotas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saldoGols": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TabelaCampeonatoResponseDTO": {
+        "type": "object",
+        "properties": {
+          "campeonatoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nomeCampeonato": {
+            "type": "string"
+          },
+          "tabela": {
             "type": "array",
             "items": {
-              "type": "string"
-            },
-            "example": "\"\"\",\"\"\""
+              "$ref": "#/components/schemas/TabelaItemResponseDTO"
+            }
           }
         }
       },
-      "7cf5a67d3136e8d45ff31b444f1f3696": {
+      "TabelaItemResponseDTO": {
         "type": "object",
         "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
+          "posicao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clubeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nomeClube": {
             "type": "string"
           },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
+          "pontos": {
+            "type": "integer",
+            "format": "int32"
           },
-          "senha": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
+          "vitorias": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "empates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "derrotas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "golsMarcados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "golsSofridos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saldoGols": {
+            "type": "integer",
+            "format": "int32"
           }
         }
-      },
-      "5e0f4b549a19a9aac202c99ecf1a4c03": {
-        "type": "object",
-        "properties": {
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "clubes": {
-            "description": "No comments found.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "example": "\"\"\",\"\"\""
-          }
-        }
-      },
-      "aa7c9c3e69d7020c1873894b611404f0": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "format": "int64",
-            "description": "No comments found.",
-            "type": "number",
-            "example": 0
-          },
-          "nome": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "email": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          },
-          "senha": {
-            "format": "string",
-            "description": "No comments found.",
-            "type": "string"
-          }
-        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }
