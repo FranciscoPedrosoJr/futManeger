@@ -4,6 +4,10 @@ import com.futmaneger.application.dto.EscalacaoDisponibilidadeResponseDTO;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.usecase.escalacao.EscalacaoUseCase;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,11 +28,30 @@ public class EscalacaoController {
     }
 
     @GetMapping("/disponibilidade")
+    @Operation(
+            summary = "Consulta formações viáveis para o elenco do clube autenticado",
+            description = "Informa jogadores por setor e reforços necessários por formação"
+    )
     public ResponseEntity<EscalacaoDisponibilidadeResponseDTO> consultarDisponibilidade() {
         return ResponseEntity.ok(useCase.consultarDisponibilidade());
     }
 
     @PostMapping
+    @Operation(summary = "Define a escalação do clube autenticado")
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = EscalacaoResponseDTO.class)
+            )
+    )
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Um ou mais jogadores não foram encontrados",
+            content = @Content
+    )
     public ResponseEntity<EscalacaoResponseDTO> escalar(@RequestBody EscalacaoRequestDTO request) {
         EscalacaoResponseDTO response = useCase.escalar(request);
         return ResponseEntity.ok(response);

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -49,9 +50,34 @@ class OpenApiContractIntegrationTest {
                 .isEqualTo("#/components/responses/Conflict");
         assertThat(openApi.at("/paths/~1buscar~1clubes/get/responses/401/$ref").asText())
                 .isEqualTo("#/components/responses/Unauthorized");
+        assertThat(openApi.at("/paths/~1escalacao~1disponibilidade/get/responses/200/content/*~1*/schema/$ref")
+                .asText()).isEqualTo("#/components/schemas/EscalacaoDisponibilidadeResponseDTO");
+        assertThat(openApi.at("/paths/~1escalacao~1disponibilidade/get/responses/401/$ref").asText())
+                .isEqualTo("#/components/responses/Unauthorized");
+        assertThat(openApi.at("/paths/~1escalacao/post/responses/200/content/application~1json/schema/$ref")
+                .asText()).isEqualTo("#/components/schemas/EscalacaoResponseDTO");
+        assertThat(openApi.at("/paths/~1escalacao/post/responses/400/$ref").asText())
+                .isEqualTo("#/components/responses/BadRequest");
+        assertThat(openApi.at("/components/schemas/JogadorRequestDTO/properties/posicao/enum").toString())
+                .contains("GOLEIRO", "LATERAL", "MEIO_CAMPO");
         assertThat(openApi.at("/components/responses/Conflict/content/application~1problem+json/schema/$ref")
                 .asText()).isEqualTo("#/components/schemas/ProblemDetail");
         assertThat(openApi.at("/components/schemas/ProblemDetail/properties/status/type").asText())
                 .isEqualTo("integer");
+    }
+
+    @Test
+    void snapshotEstaticoDocumentaDisponibilidadeEPosicoesCanonicas() throws Exception {
+        ClassPathResource resource = new ClassPathResource("doc/openapi.json");
+        JsonNode openApi = objectMapper.readTree(resource.getInputStream());
+
+        assertThat(openApi.at(
+                "/paths/~1escalacao~1disponibilidade/get/responses/200/content/*~1*/schema/$ref")
+                .asText()).isEqualTo("#/components/schemas/EscalacaoDisponibilidadeResponseDTO");
+        assertThat(openApi.at(
+                "/components/schemas/ElencoPorSetor/properties/posicoesDesconhecidas/type")
+                .asText()).isEqualTo("integer");
+        assertThat(openApi.at("/components/schemas/JogadorRequestDTO/properties/posicao/enum").toString())
+                .contains("GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "ATACANTE");
     }
 }

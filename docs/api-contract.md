@@ -181,11 +181,14 @@ em testes ou ambientes isolados.
 
 - `POST /cadastrar/jogadores` — cadastra jogadores em lote (**ADMIN**).
   - Request: `{ "jogadores": [ { "nome": string, "posicao": string, "forca": number, "diferenciado": boolean, "identificacaoComClube": boolean, "clubeId": number } ] }`
-  - `posicao` é texto livre (ex.: "GOLEIRO", "ZAGUEIRO", "MEIO_CAMPO", "ATACANTE").
+  - `posicao` aceita somente `GOLEIRO`, `ZAGUEIRO`, `LATERAL`, `MEIO_CAMPO` ou `ATACANTE`.
+    O backend ignora espaços nas extremidades, aceita diferenças entre maiúsculas/minúsculas e persiste
+    o valor canônico em maiúsculas. Outros valores retornam 400.
   - O `valorMercado` é calculado automaticamente a partir da força.
   - Response (201): lista de `JogadorResponseDTO`.
 - `PUT /editar/jogador/{id}` — edita jogador (**ADMIN**).
   - Request: `{ "nome": string, "posicao": string, "forca": number, "diferenciado": boolean, "identificacaoComClube": boolean, "valorMercado": number, "clubeId": number }`
+  - Quando informado, `posicao` segue o mesmo vocabulário canônico do cadastro; valores inválidos retornam 400.
 - `POST /buscar/jogadores` — busca filtrada.
   - Request: `{ "nome": string, "forca": number, "posicao": string }` (campos opcionais)
 - `GET /buscar/clube/{clubeId}/jogadores` — elenco de um clube.
@@ -472,7 +475,7 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
     - `titulares`: exatamente 11 IDs. `reservas`: exatamente 6 IDs.
     - Nenhum jogador repetido, nem dentro da lista nem entre titulares e reservas.
     - Todos os jogadores precisam pertencer ao clube autenticado.
-    - `formacao`: `"4-4-2"`, `"4-3-3"` ou `"3-5-2"` (obrigatório, sem variações de texto).
+    - `formacao`: `"4-4-2"`, `"4-3-3"` ou `"3-5-2"` (obrigatório; espaços nas extremidades são ignorados).
     - Os 11 titulares devem bater exatamente com a formação. Setores por posição:
 
       | Setor | Valores de `posicao` |
@@ -490,6 +493,10 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 
     - Os reservas podem ser de qualquer posição.
     - Titular com posição fora da tabela acima é rejeitado.
+    - Antes de cada partida, o backend valida novamente a escalação persistida. Uma venda, desvinculação,
+      mudança de posição ou escalação legada que deixe as regras inválidas exige uma nova escalação.
+    - Escalações automáticas obedecem às mesmas regras. Se o clube não tiver 11 titulares compatíveis e
+      6 reservas, a partida não é simulada e o erro 400 orienta a buscar reforços.
   - Erros:
     - 400: quantidade errada, formação inválida ou ausente, jogador repetido, ID nulo, falta de goleiro,
       composição que não bate com a formação, posição não reconhecida. O texto vem em `detail`
@@ -505,7 +512,13 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
       "situacao": "ESCALAVEL",
       "totalJogadores": 18,
       "minimoJogadores": 17,
-      "elenco": { "goleiros": 2, "defensores": 6, "meioCampistas": 6, "atacantes": 4 },
+      "elenco": {
+        "goleiros": 2,
+        "defensores": 6,
+        "meioCampistas": 6,
+        "atacantes": 4,
+        "posicoesDesconhecidas": 0
+      },
       "formacaoRecomendada": "4-4-2",
       "formacoes": [
         {
@@ -524,6 +537,8 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
   - Uma formação é `viavel` quando o clube tem jogadores suficientes em cada setor e pelo menos 17 jogadores
     no total (11 titulares + 6 reservas). Os campos `faltam*` dizem quantos jogadores faltam em cada setor
     e `faltamReservas` quantos faltam além dos titulares para chegar a 17.
+  - `elenco.posicoesDesconhecidas` informa jogadores legados com posição fora do vocabulário canônico.
+    Eles contam no total e podem ser reservas, mas precisam ser editados para ocupar um setor titular.
   - `formacaoRecomendada`: a formação viável de menor ordem na lista (4-4-2, 4-3-3, 3-5-2) ou, se nenhuma for
     viável, a que exige menos reforços.
   - Fluxo sugerido para o front:
@@ -635,6 +650,7 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 | POST | `/simulacoes` | ADMIN | Simula partida avulsa |
 | POST | `/simulacoes/edicoes/{edicaoId}/rodadas/{rodadaId}/simulacoes` | ADMIN | Simula rodada |
 | POST | `/escalacao` | JWT | Define escalação do clube autenticado |
+| GET | `/escalacao/disponibilidade` | JWT | Informa formações viáveis e reforços necessários |
 | POST | `/transferencias/comprar` | JWT | Compra jogador para o clube autenticado |
 | POST | `/transferencias/jogadores/{id}/vender` | JWT | Vende jogador do clube autenticado |
 | GET | `/financeiro/clubes/{clubeId}/extrato` | ADMIN | Extrato financeiro |

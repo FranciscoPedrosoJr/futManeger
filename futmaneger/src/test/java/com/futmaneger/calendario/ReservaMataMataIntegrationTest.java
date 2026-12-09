@@ -122,7 +122,11 @@ class ReservaMataMataIntegrationTest {
     }
 
     private void criarElenco(ClubeEntity clube) {
-        String[] posicoes = {"GOLEIRO", "ZAGUEIRO", "MEIO_CAMPO", "ATACANTE"};
+        String[] posicoes = {
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE",
+                "GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE"
+        };
         for (int i = 0; i < posicoes.length; i++) {
             Jogador jogador = new Jogador(posicoes[i] + clube.getId(), posicoes[i],
                     60 + i, false, false, clube);

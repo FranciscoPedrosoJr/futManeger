@@ -4,7 +4,6 @@ import com.futmaneger.application.dto.EscalacaoDisponibilidadeResponseDTO;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorEscaladoDTO;
-import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
@@ -33,17 +32,20 @@ public class EscalacaoUseCase {
     private final JogadorJpaRepository jogadorRepository;
     private final EscalacaoRepository escalacaoRepository;
     private final EscalacaoJogadorRepository escalacaoJogadorRepository;
+    private final EscalacaoValidator validator;
 
     public EscalacaoUseCase(
             ClubeDoUsuarioService clubeDoUsuarioService,
             JogadorJpaRepository jogadorRepository,
             EscalacaoRepository escalacaoRepository,
-            EscalacaoJogadorRepository escalacaoJogadorRepository
+            EscalacaoJogadorRepository escalacaoJogadorRepository,
+            EscalacaoValidator validator
     ) {
         this.clubeDoUsuarioService = clubeDoUsuarioService;
         this.jogadorRepository = jogadorRepository;
         this.escalacaoRepository = escalacaoRepository;
         this.escalacaoJogadorRepository = escalacaoJogadorRepository;
+        this.validator = validator;
     }
 
     @Transactional
@@ -51,20 +53,19 @@ public class EscalacaoUseCase {
         ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
         List<Long> titularesIds = validarIds(request.titulares(), "titulares");
         List<Long> reservasIds = validarIds(request.reservas(), "reservas");
-        FormacaoTatica formacao = validarFormacao(request.formacao());
-        validarQuantidades(titularesIds, reservasIds);
+        validator.validarCabecalho(request.formacao(), titularesIds.size(), reservasIds.size());
         List<Long> jogadoresIds = juntarIds(titularesIds, reservasIds);
         validarDuplicados(jogadoresIds);
 
         List<Jogador> jogadores = jogadorRepository.findAllById(jogadoresIds);
         validarJogadoresEncontrados(jogadoresIds, jogadores);
-        validarPropriedade(clube, jogadores);
 
         Map<Long, Jogador> jogadoresPorId = jogadores.stream()
                 .collect(Collectors.toMap(Jogador::getId, Function.identity()));
         List<Jogador> titulares = ordenarJogadores(titularesIds, jogadoresPorId);
         List<Jogador> reservas = ordenarJogadores(reservasIds, jogadoresPorId);
-        validarComposicao(formacao, titulares);
+        FormacaoTatica formacao = validator.validarNova(
+                clube, request.formacao(), titulares, reservas);
         EscalacaoEntity escalacao = salvarEscalacao(clube, formacao.getDescricao());
         salvarJogadores(escalacao, titulares, reservas);
 
@@ -121,7 +122,8 @@ public class EscalacaoUseCase {
                         porSetor.getOrDefault(SetorTatico.GOLEIRO, 0L).intValue(),
                         porSetor.getOrDefault(SetorTatico.DEFENSOR, 0L).intValue(),
                         porSetor.getOrDefault(SetorTatico.MEIO_CAMPO, 0L).intValue(),
-                        porSetor.getOrDefault(SetorTatico.ATACANTE, 0L).intValue()),
+                        porSetor.getOrDefault(SetorTatico.ATACANTE, 0L).intValue(),
+                        porSetor.getOrDefault(SetorTatico.DESCONHECIDO, 0L).intValue()),
                 recomendada.formacao(),
                 formacoes);
     }
@@ -133,53 +135,6 @@ public class EscalacaoUseCase {
     private int totalFaltante(EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade formacao) {
         return formacao.faltamGoleiros() + formacao.faltamDefensores()
                 + formacao.faltamMeioCampistas() + formacao.faltamAtacantes() + formacao.faltamReservas();
-    }
-
-    private FormacaoTatica validarFormacao(String formacao) {
-        return FormacaoTatica.de(formacao).orElseThrow(() -> new DadosInvalidosException(
-                "Formação inválida. Formações permitidas: " + FormacaoTatica.descricoesPermitidas()));
-    }
-
-    private void validarQuantidades(List<Long> titulares, List<Long> reservas) {
-        if (titulares.size() != FormacaoTatica.TOTAL_TITULARES) {
-            throw new DadosInvalidosException(
-                    "A escalação deve ter exatamente " + FormacaoTatica.TOTAL_TITULARES + " titulares");
-        }
-        if (reservas.size() != FormacaoTatica.TOTAL_RESERVAS) {
-            throw new DadosInvalidosException(
-                    "A escalação deve ter exatamente " + FormacaoTatica.TOTAL_RESERVAS + " reservas");
-        }
-    }
-
-    private void validarComposicao(FormacaoTatica formacao, List<Jogador> titulares) {
-        Map<SetorTatico, Long> porSetor = titulares.stream()
-                .collect(Collectors.groupingBy(
-                        jogador -> SetorTatico.de(jogador.getPosicao()),
-                        Collectors.counting()));
-        if (porSetor.containsKey(SetorTatico.DESCONHECIDO)) {
-            throw new DadosInvalidosException(
-                    "Há titular com posição não reconhecida. Posições aceitas: GOLEIRO, ZAGUEIRO, LATERAL, MEIO_CAMPO, ATACANTE");
-        }
-        if (porSetor.getOrDefault(SetorTatico.GOLEIRO, 0L) < 1) {
-            throw new DadosInvalidosException("A escalação precisa de um goleiro titular");
-        }
-        exigirSetor(porSetor, SetorTatico.GOLEIRO, formacao.getGoleiros(), formacao);
-        exigirSetor(porSetor, SetorTatico.DEFENSOR, formacao.getDefensores(), formacao);
-        exigirSetor(porSetor, SetorTatico.MEIO_CAMPO, formacao.getMeioCampistas(), formacao);
-        exigirSetor(porSetor, SetorTatico.ATACANTE, formacao.getAtacantes(), formacao);
-    }
-
-    private void exigirSetor(
-            Map<SetorTatico, Long> porSetor,
-            SetorTatico setor,
-            int esperado,
-            FormacaoTatica formacao
-    ) {
-        long atual = porSetor.getOrDefault(setor, 0L);
-        if (atual != esperado) {
-            throw new DadosInvalidosException("A formação " + formacao.getDescricao() + " exige " + esperado
-                    + " titular(es) no setor " + setor.name() + ", mas foram enviados " + atual);
-        }
     }
 
     private List<Long> juntarIds(List<Long> titulares, List<Long> reservas) {
@@ -197,15 +152,6 @@ public class EscalacaoUseCase {
     private void validarJogadoresEncontrados(List<Long> jogadoresIds, List<Jogador> jogadores) {
         if (jogadores.size() != jogadoresIds.size()) {
             throw new NaoEncontradoException("Um ou mais jogadores da escalação não foram encontrados");
-        }
-    }
-
-    private void validarPropriedade(ClubeEntity clube, List<Jogador> jogadores) {
-        boolean possuiJogadorAdversario = jogadores.stream()
-                .anyMatch(jogador -> jogador.getClube() == null
-                        || !clube.getId().equals(jogador.getClube().getId()));
-        if (possuiJogadorAdversario) {
-            throw new AcessoNegadoException("A escalação só pode usar jogadores do clube autenticado");
         }
     }
 

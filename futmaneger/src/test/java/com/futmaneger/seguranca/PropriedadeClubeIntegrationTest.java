@@ -131,6 +131,28 @@ class PropriedadeClubeIntegrationTest {
     }
 
     @Test
+    void disponibilidadeUsaElencoDoTokenEExigeAutenticacao() throws Exception {
+        salvarJogadores(clubeAutenticado,
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE",
+                "ATACANTE", "ATACANTE", "ATACANTE", "ATACANTE", "ATACANTE", "ATACANTE");
+
+        mockMvc.perform(get("/escalacao/disponibilidade")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situacao").value("ESCALAVEL"))
+                .andExpect(jsonPath("$.totalJogadores").value(17))
+                .andExpect(jsonPath("$.elenco.goleiros").value(1))
+                .andExpect(jsonPath("$.elenco.defensores").value(4))
+                .andExpect(jsonPath("$.elenco.meioCampistas").value(4))
+                .andExpect(jsonPath("$.elenco.posicoesDesconhecidas").value(0))
+                .andExpect(jsonPath("$.formacaoRecomendada").value("4-4-2"));
+
+        mockMvc.perform(get("/escalacao/disponibilidade"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void transferenciasUsamClubeDoTokenEProtegemElencoAdversario() throws Exception {
         String compra = objectMapper.writeValueAsString(Map.of(
                 "clubeId", clubeAdversario.getId(),

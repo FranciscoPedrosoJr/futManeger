@@ -13,7 +13,13 @@ public record EscalacaoDisponibilidadeResponseDTO(
     public static final String ESCALAVEL = "ESCALAVEL";
     public static final String BUSCAR_REFORCOS = "BUSCAR_REFORCOS";
 
-    public record ElencoPorSetor(int goleiros, int defensores, int meioCampistas, int atacantes) {
+    public record ElencoPorSetor(
+            int goleiros,
+            int defensores,
+            int meioCampistas,
+            int atacantes,
+            int posicoesDesconhecidas
+    ) {
     }
 
     /**

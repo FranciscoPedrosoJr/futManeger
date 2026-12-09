@@ -1,6 +1,6 @@
 package com.futmaneger.application.usecase.escalacao;
 
-import java.util.Locale;
+import com.futmaneger.domain.entity.PosicaoJogador;
 
 enum SetorTatico {
     GOLEIRO,
@@ -10,15 +10,13 @@ enum SetorTatico {
     DESCONHECIDO;
 
     static SetorTatico de(String posicao) {
-        if (posicao == null) {
-            return DESCONHECIDO;
-        }
-        return switch (posicao.trim().toUpperCase(Locale.ROOT)) {
-            case "GOLEIRO" -> GOLEIRO;
-            case "ZAGUEIRO", "LATERAL" -> DEFENSOR;
-            case "MEIO_CAMPO" -> MEIO_CAMPO;
-            case "ATACANTE" -> ATACANTE;
-            default -> DESCONHECIDO;
-        };
+        return PosicaoJogador.de(posicao)
+                .map(valor -> switch (valor) {
+                    case GOLEIRO -> GOLEIRO;
+                    case ZAGUEIRO, LATERAL -> DEFENSOR;
+                    case MEIO_CAMPO -> MEIO_CAMPO;
+                    case ATACANTE -> ATACANTE;
+                })
+                .orElse(DESCONHECIDO);
     }
 }

@@ -2,8 +2,10 @@ package com.futmaneger.application.usecase.jogador;
 
 import com.futmaneger.application.dto.JogadorLoteRequestDTO;
 import com.futmaneger.application.dto.JogadorResponseDTO;
+import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.domain.entity.Jogador;
+import com.futmaneger.domain.entity.PosicaoJogador;
 import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
@@ -29,7 +31,7 @@ public class CadastrarJogadoresUseCase {
                             .orElseThrow(() -> new NaoEncontradoException("Clube não encontrado"));
                     Jogador jogador = new Jogador(
                             dto.nome(),
-                            dto.posicao(),
+                            normalizarPosicao(dto.posicao()),
                             dto.forca(),
                             dto.diferenciado(),
                             dto.identificacaoComClube(),
@@ -52,6 +54,14 @@ public class CadastrarJogadoresUseCase {
                         j.getClubeId().toString(),
                         j.getValorMercado()
                 )).toList();
+    }
+
+    private String normalizarPosicao(String posicao) {
+        return PosicaoJogador.de(posicao)
+                .map(Enum::name)
+                .orElseThrow(() -> new DadosInvalidosException(
+                        "Posição inválida. Posições permitidas: "
+                                + PosicaoJogador.nomesPermitidos()));
     }
 
     private BigDecimal calcularValorMercado(int forca) {

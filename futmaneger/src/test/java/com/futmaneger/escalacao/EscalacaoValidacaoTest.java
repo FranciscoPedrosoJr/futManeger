@@ -12,6 +12,7 @@ import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoUseCase;
+import com.futmaneger.application.usecase.escalacao.EscalacaoValidator;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.EscalacaoEntity;
@@ -54,7 +55,8 @@ class EscalacaoValidacaoTest {
     @BeforeEach
     void configurar() {
         useCase = new EscalacaoUseCase(
-                clubeDoUsuarioService, jogadorRepository, escalacaoRepository, escalacaoJogadorRepository);
+                clubeDoUsuarioService, jogadorRepository, escalacaoRepository,
+                escalacaoJogadorRepository, new EscalacaoValidator());
         clube = new ClubeEntity("Clube", "SP", "Brasil");
         clube.setId(1L);
         when(clubeDoUsuarioService.obterClubeObrigatorio()).thenReturn(clube);
@@ -197,6 +199,18 @@ class EscalacaoValidacaoTest {
         assertThat(f433.faltamAtacantes()).isZero();
         // 17 - (3 existentes + 8 faltantes de setor) = 6 reservas
         assertThat(f433.faltamReservas()).isEqualTo(6);
+    }
+
+    @Test
+    void disponibilidadeExplicitaPosicoesLegadasDesconhecidas() {
+        when(jogadorRepository.findByClube(clube)).thenReturn(
+                elenco(Arrays.asList("VOLANTE"), new String[0]));
+
+        var resposta = useCase.consultarDisponibilidade();
+
+        assertThat(resposta.elenco().posicoesDesconhecidas()).isEqualTo(1);
+        assertThat(resposta.totalJogadores()).isEqualTo(1);
+        assertThat(resposta.situacao()).isEqualTo("BUSCAR_REFORCOS");
     }
 
     private void assertRecusa(EscalacaoRequestDTO request, String trecho) {
