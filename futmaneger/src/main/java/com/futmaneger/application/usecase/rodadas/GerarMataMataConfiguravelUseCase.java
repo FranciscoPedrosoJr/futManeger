@@ -15,7 +15,6 @@ import com.futmaneger.infrastructure.persistence.jpa.PartidaMataMataRepository;
 import com.futmaneger.infrastructure.persistence.jpa.RodadaRepository;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,15 +25,18 @@ public class GerarMataMataConfiguravelUseCase {
     private final ParticipanteFaseRepository participanteFaseRepository;
     private final PartidaMataMataRepository partidaRepository;
     private final RodadaRepository rodadaRepository;
+    private final ConfrontoMataMataService confrontoService;
 
     public GerarMataMataConfiguravelUseCase(FaseCampeonatoRepository faseRepository,
                                             ParticipanteFaseRepository participanteFaseRepository,
                                             PartidaMataMataRepository partidaRepository,
-                                            RodadaRepository rodadaRepository) {
+                                            RodadaRepository rodadaRepository,
+                                            ConfrontoMataMataService confrontoService) {
         this.faseRepository = faseRepository;
         this.participanteFaseRepository = participanteFaseRepository;
         this.partidaRepository = partidaRepository;
         this.rodadaRepository = rodadaRepository;
+        this.confrontoService = confrontoService;
     }
 
     public boolean possuiFasesConfiguradas(CampeonatoEntity campeonato) {
@@ -51,13 +53,19 @@ public class GerarMataMataConfiguravelUseCase {
     }
 
     public ClubeEntity campeao(EdicaoCampeonatoEntity edicao) {
+        ConfrontoMataMataService.ResultadoConfronto decisao = resultadoFinal(edicao);
+        return decisao == null ? null : decisao.vencedor();
+    }
+
+    /** Resultado do confronto da final: campeao (vencedor) e vice (perdedor). */
+    public ConfrontoMataMataService.ResultadoConfronto resultadoFinal(EdicaoCampeonatoEntity edicao) {
         List<FaseCampeonatoEntity> fases = faseRepository.findByCampeonatoOrderByOrdem(edicao.getCampeonato());
         FaseCampeonatoEntity ultima = faseAtualComPartidas(edicao, fases);
         if (ultima == null) {
             return null;
         }
-        List<ClubeEntity> vencedores = vencedoresDaFase(edicao, ultima);
-        return vencedores.isEmpty() ? null : vencedores.get(0);
+        List<ConfrontoMataMataService.ResultadoConfronto> resultados = resultadosDaFase(edicao, ultima);
+        return resultados.isEmpty() ? null : resultados.get(0);
     }
 
     private FaseCampeonatoEntity faseAtualComPartidas(EdicaoCampeonatoEntity edicao, List<FaseCampeonatoEntity> fases) {
@@ -185,19 +193,25 @@ public class GerarMataMataConfiguravelUseCase {
     }
 
     private List<ClubeEntity> vencedoresDaFase(EdicaoCampeonatoEntity edicao, FaseCampeonatoEntity fase) {
+        return resultadosDaFase(edicao, fase).stream()
+                .map(ConfrontoMataMataService.ResultadoConfronto::vencedor)
+                .toList();
+    }
+
+    private List<ConfrontoMataMataService.ResultadoConfronto> resultadosDaFase(EdicaoCampeonatoEntity edicao,
+                                                                              FaseCampeonatoEntity fase) {
         List<PartidaMataMataEntity> partidas =
                 partidaRepository.findByEdicaoAndOrdemFase(edicao, fase.getOrdem());
 
+        List<ConfrontoMataMataService.ResultadoConfronto> resultados = new ArrayList<>();
         if (partidas.isEmpty()) {
-            return List.of();
+            return resultados;
         }
 
         int maxConfronto = partidas.stream()
                 .map(p -> p.getConfronto() == null ? 0 : p.getConfronto())
                 .max(Integer::compareTo)
                 .orElse(0);
-
-        List<ClubeEntity> vencedores = new ArrayList<>();
 
         for (int c = 1; c <= maxConfronto; c++) {
             final int confronto = c;
@@ -209,64 +223,9 @@ public class GerarMataMataConfiguravelUseCase {
                 continue;
             }
 
-            vencedores.add(definirVencedorConfronto(doConfronto));
+            resultados.add(confrontoService.resolver(doConfronto));
         }
 
-        return vencedores;
-    }
-
-    private ClubeEntity definirVencedorConfronto(List<PartidaMataMataEntity> partidas) {
-        PartidaMataMataEntity jogoIda = partidas.stream()
-                .filter(p -> !p.isJogoDeVolta())
-                .findFirst()
-                .orElse(partidas.get(0));
-
-        ClubeEntity casa = jogoIda.getClubeA();
-        ClubeEntity fora = jogoIda.getClubeB();
-
-        int golsCasa = 0;
-        int golsFora = 0;
-        boolean algumPenalti = false;
-        int penaltisCasa = 0;
-        int penaltisFora = 0;
-
-        for (PartidaMataMataEntity partida : partidas) {
-            if (!partida.isJogoDeVolta()) {
-                golsCasa += partida.getGolsClubeA();
-                golsFora += partida.getGolsClubeB();
-            } else {
-                golsCasa += partida.getGolsClubeB();
-                golsFora += partida.getGolsClubeA();
-            }
-
-            if (partida.isFoiParaPenaltis()) {
-                algumPenalti = true;
-                if (!partida.isJogoDeVolta()) {
-                    penaltisCasa += partida.getGolsPenaltisA();
-                    penaltisFora += partida.getGolsPenaltisB();
-                } else {
-                    penaltisCasa += partida.getGolsPenaltisB();
-                    penaltisFora += partida.getGolsPenaltisA();
-                }
-            }
-        }
-
-        if (golsCasa > golsFora) {
-            return casa;
-        }
-        if (golsFora > golsCasa) {
-            return fora;
-        }
-
-        if (algumPenalti) {
-            if (penaltisCasa > penaltisFora) {
-                return casa;
-            }
-            if (penaltisFora > penaltisCasa) {
-                return fora;
-            }
-        }
-
-        return ThreadLocalRandom.current().nextBoolean() ? casa : fora;
+        return resultados;
     }
 }
