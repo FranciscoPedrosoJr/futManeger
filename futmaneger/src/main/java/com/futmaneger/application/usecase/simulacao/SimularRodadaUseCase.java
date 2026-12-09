@@ -12,6 +12,7 @@ import com.futmaneger.application.usecase.financeiro.PremiacaoService;
 import com.futmaneger.application.usecase.financeiro.ReceitaInstitucionalService;
 import com.futmaneger.infrastructure.config.FinanceiroProperties;
 import com.futmaneger.application.usecase.financeiro.SalarioService;
+import com.futmaneger.application.usecase.rodadas.ConfrontoMataMataService;
 import com.futmaneger.application.usecase.rodadas.GerarMataMataConfiguravelUseCase;
 import com.futmaneger.application.usecase.rodadas.GerarRodadasMataMataUseCase;
 import com.futmaneger.domain.entity.Jogador;
@@ -49,6 +50,7 @@ public class SimularRodadaUseCase {
     private final PartidaMataMataRepository partidaMataMataRepository;
     private final EstatisticaJogadorPartidaBatchRepository estatisticaBatchRepository;
     private final GerarMataMataConfiguravelUseCase gerarMataMataConfiguravelUseCase;
+    private final ConfrontoMataMataService confrontoMataMataService;
     private final PremiacaoService premiacaoService;
     private final BilheteriaService bilheteriaService;
     private final SalarioService salarioService;
@@ -68,6 +70,7 @@ public class SimularRodadaUseCase {
             PartidaMataMataRepository partidaMataMataRepository,
             EstatisticaJogadorPartidaBatchRepository estatisticaBatchRepository,
             GerarMataMataConfiguravelUseCase gerarMataMataConfiguravelUseCase,
+            ConfrontoMataMataService confrontoMataMataService,
             PremiacaoService premiacaoService,
             BilheteriaService bilheteriaService,
             SalarioService salarioService,
@@ -86,6 +89,7 @@ public class SimularRodadaUseCase {
         this.partidaMataMataRepository = partidaMataMataRepository;
         this.estatisticaBatchRepository = estatisticaBatchRepository;
         this.gerarMataMataConfiguravelUseCase = gerarMataMataConfiguravelUseCase;
+        this.confrontoMataMataService = confrontoMataMataService;
         this.premiacaoService = premiacaoService;
         this.bilheteriaService = bilheteriaService;
         this.salarioService = salarioService;
@@ -266,16 +270,7 @@ public class SimularRodadaUseCase {
         partida.setGolsMandante(golsMandante);
         partida.setGolsVisitante(golsVisitante);
 
-        if (golsMandante == golsVisitante) {
-            int penaltisA = 3 + new Random().nextInt(3);
-            int penaltisB;
-            do {
-                penaltisB = 3 + new Random().nextInt(3);
-            } while (penaltisB == penaltisA);
-            partida.setFoiParaPenaltis(true);
-            partida.setGolsPenaltisA(penaltisA);
-            partida.setGolsPenaltisB(penaltisB);
-        }
+        confrontoMataMataService.definirPenaltisSeNecessario(partida);
 
         partida.setFinalizada(true);
         registrarDataRealizacao(partida, dataRealizacao);
@@ -304,12 +299,14 @@ public class SimularRodadaUseCase {
         if (gerarMataMataConfiguravelUseCase.existeProximaFase(edicao)) {
             gerarMataMataConfiguravelUseCase.gerarProximaFase(edicao);
         } else {
-            ClubeEntity campeao = gerarMataMataConfiguravelUseCase.campeao(edicao);
-            if (campeao != null) {
-                edicao.setCampeao(campeao);
+            ConfrontoMataMataService.ResultadoConfronto decisao =
+                    gerarMataMataConfiguravelUseCase.resultadoFinal(edicao);
+            if (decisao != null) {
+                edicao.setCampeao(decisao.vencedor());
+                edicao.setVice(decisao.perdedor());
                 edicao.setEmAndamento(false);
                 edicaoRepository.save(edicao);
-                premiacaoService.premiar(edicao.getCampeonato(), campeao, null);
+                premiacaoService.premiar(edicao.getCampeonato(), decisao.vencedor(), decisao.perdedor());
             }
         }
     }

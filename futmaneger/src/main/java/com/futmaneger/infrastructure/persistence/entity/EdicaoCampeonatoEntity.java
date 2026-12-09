@@ -59,6 +59,10 @@ public class EdicaoCampeonatoEntity {
     @JoinColumn(name = "campeao_id")
     private ClubeEntity campeao;
 
+    @ManyToOne
+    @JoinColumn(name = "vice_id")
+    private ClubeEntity vice;
+
     private boolean mataMataIniciado;
 
     /**
@@ -139,6 +143,14 @@ public class EdicaoCampeonatoEntity {
 
     public void setCampeao(ClubeEntity campeao) {
         this.campeao = campeao;
+    }
+
+    public ClubeEntity getVice() {
+        return vice;
+    }
+
+    public void setVice(ClubeEntity vice) {
+        this.vice = vice;
     }
 
     public LocalDate getDataInicioPrevista() {
