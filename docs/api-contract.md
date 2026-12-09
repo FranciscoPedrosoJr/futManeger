@@ -461,14 +461,79 @@ Consultas de apoio:
 ---
 
 ## 10. Escalação
+Mudanças recentes (issue #78): o backend agora valida a escalação por completo. O front deve enviar a
+formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 
-- `POST /escalacao` — define a escalação do clube vinculado ao JWT.
+- `POST /escalacao` — define a escalação do clube vinculado ao JWT. (`POST /escalacao/teste` segue as mesmas regras.)
   - Request: `{ "titulares": number[], "reservas": number[], "formacao": string }`
   - Response: `{ nomeClube, formacao, titulares: [ { nome, posicao } ], reservas: [ { nome, posicao } ] }`
-  - O backend rejeita com 403 qualquer jogador que não pertença ao clube autenticado.
-  - IDs inexistentes retornam 404. Jogadores duplicados ou IDs inválidos retornam 400.
   - Não envie `clubeId`; o backend sempre usa o vínculo atual do técnico.
+  - Regras:
+    - `titulares`: exatamente 11 IDs. `reservas`: exatamente 6 IDs.
+    - Nenhum jogador repetido, nem dentro da lista nem entre titulares e reservas.
+    - Todos os jogadores precisam pertencer ao clube autenticado.
+    - `formacao`: `"4-4-2"`, `"4-3-3"` ou `"3-5-2"` (obrigatório, sem variações de texto).
+    - Os 11 titulares devem bater exatamente com a formação. Setores por posição:
 
+      | Setor | Valores de `posicao` |
+      |---|---|
+      | Goleiro | `GOLEIRO` |
+      | Defensor | `ZAGUEIRO`, `LATERAL` |
+      | Meio-campo | `MEIO_CAMPO` |
+      | Atacante | `ATACANTE` |
+
+      | Formação | Goleiro | Defensores | Meio-campo | Atacantes |
+      |---|---|---|---|---|
+      | `4-4-2` | 1 | 4 | 4 | 2 |
+      | `4-3-3` | 1 | 4 | 3 | 3 |
+      | `3-5-2` | 1 | 3 | 5 | 2 |
+
+    - Os reservas podem ser de qualquer posição.
+    - Titular com posição fora da tabela acima é rejeitado.
+  - Erros:
+    - 400: quantidade errada, formação inválida ou ausente, jogador repetido, ID nulo, falta de goleiro,
+      composição que não bate com a formação, posição não reconhecida. O texto vem em `detail`
+      (ex.: `A formação 4-3-3 exige 3 titular(es) no setor MEIO_CAMPO, mas foram enviados 4`).
+    - 403: jogador de outro clube.
+    - 404: ID de jogador inexistente.
+
+- `GET /escalacao/disponibilidade` — informa se o elenco do clube do JWT consegue montar alguma formação.
+  Serve para o front decidir entre escalar, trocar a formação ou ir ao mercado.
+  - Response:
+    ```json
+    {
+      "situacao": "ESCALAVEL",
+      "totalJogadores": 18,
+      "minimoJogadores": 17,
+      "elenco": { "goleiros": 2, "defensores": 6, "meioCampistas": 6, "atacantes": 4 },
+      "formacaoRecomendada": "4-4-2",
+      "formacoes": [
+        {
+          "formacao": "4-4-2",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
+        }
+      ]
+    }
+    ```
+  - `situacao`: `ESCALAVEL` (pelo menos uma formação viável) ou `BUSCAR_REFORCOS` (nenhuma formação viável).
+  - Uma formação é `viavel` quando o clube tem jogadores suficientes em cada setor e pelo menos 17 jogadores
+    no total (11 titulares + 6 reservas). Os campos `faltam*` dizem quantos jogadores faltam em cada setor
+    e `faltamReservas` quantos faltam além dos titulares para chegar a 17.
+  - `formacaoRecomendada`: a formação viável de menor ordem na lista (4-4-2, 4-3-3, 3-5-2) ou, se nenhuma for
+    viável, a que exige menos reforços.
+  - Fluxo sugerido para o front:
+    1. Chamar `GET /escalacao/disponibilidade` ao abrir a tela de escalação.
+    2. Se a formação escolhida tiver `viavel: true`, permitir a escalação normalmente.
+    3. Se a escolhida for inviável mas outra for viável, pedir ao usuário que troque a formação
+       (ou sugerir `formacaoRecomendada`).
+    4. Se `situacao` for `BUSCAR_REFORCOS`, bloquear a escalação e direcionar para o mercado
+       (`/transferencias/comprar`), mostrando quantos jogadores faltam por setor.
+    5. Validar no cliente as mesmas regras (11/6, setores) para evitar erros 400 evitáveis.
 ---
 
 ## 11. Financeiro

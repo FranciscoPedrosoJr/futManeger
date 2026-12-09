@@ -57,8 +57,16 @@ class EscalacaoOwnershipTest {
         Jogador jogadorAdversario = mock(Jogador.class);
         when(jogadorAdversario.getClube()).thenReturn(adversario);
         when(clubeDoUsuarioService.obterClubeObrigatorio()).thenReturn(clubeAutenticado);
-        when(jogadorRepository.findAllById(List.of(20L))).thenReturn(List.of(jogadorAdversario));
-        EscalacaoRequestDTO request = new EscalacaoRequestDTO(List.of(20L), List.of(), "4-3-3");
+        List<Long> ids = java.util.stream.LongStream.rangeClosed(20, 36).boxed().toList();
+        List<Jogador> jogadores = new java.util.ArrayList<>();
+        jogadores.add(jogadorAdversario);
+        for (int i = 1; i < ids.size(); i++) {
+            Jogador proprio = mock(Jogador.class);
+            org.mockito.Mockito.lenient().when(proprio.getClube()).thenReturn(clubeAutenticado);
+            jogadores.add(proprio);
+        }
+        when(jogadorRepository.findAllById(ids)).thenReturn(jogadores);
+        EscalacaoRequestDTO request = new EscalacaoRequestDTO(ids.subList(0, 11), ids.subList(11, 17), "4-3-3");
 
         assertThatThrownBy(() -> useCase.escalar(request))
                 .isInstanceOf(AcessoNegadoException.class)

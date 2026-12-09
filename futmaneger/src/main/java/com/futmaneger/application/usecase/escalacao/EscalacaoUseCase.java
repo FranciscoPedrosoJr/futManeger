@@ -1,5 +1,6 @@
 package com.futmaneger.application.usecase.escalacao;
 
+import com.futmaneger.application.dto.EscalacaoDisponibilidadeResponseDTO;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorEscaladoDTO;
@@ -16,6 +17,7 @@ import com.futmaneger.infrastructure.persistence.jpa.EscalacaoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.JogadorJpaRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +51,8 @@ public class EscalacaoUseCase {
         ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
         List<Long> titularesIds = validarIds(request.titulares(), "titulares");
         List<Long> reservasIds = validarIds(request.reservas(), "reservas");
+        FormacaoTatica formacao = validarFormacao(request.formacao());
+        validarQuantidades(titularesIds, reservasIds);
         List<Long> jogadoresIds = juntarIds(titularesIds, reservasIds);
         validarDuplicados(jogadoresIds);
 
@@ -60,12 +64,13 @@ public class EscalacaoUseCase {
                 .collect(Collectors.toMap(Jogador::getId, Function.identity()));
         List<Jogador> titulares = ordenarJogadores(titularesIds, jogadoresPorId);
         List<Jogador> reservas = ordenarJogadores(reservasIds, jogadoresPorId);
-        EscalacaoEntity escalacao = salvarEscalacao(clube, request.formacao());
+        validarComposicao(formacao, titulares);
+        EscalacaoEntity escalacao = salvarEscalacao(clube, formacao.getDescricao());
         salvarJogadores(escalacao, titulares, reservas);
 
         return new EscalacaoResponseDTO(
                 clube.getNome(),
-                request.formacao(),
+                formacao.getDescricao(),
                 mapearJogadores(titulares),
                 mapearJogadores(reservas)
         );
@@ -76,6 +81,105 @@ public class EscalacaoUseCase {
             throw new DadosInvalidosException("A lista de " + campo + " contém um ID inválido");
         }
         return ids;
+    }
+
+    @Transactional(readOnly = true)
+    public EscalacaoDisponibilidadeResponseDTO consultarDisponibilidade() {
+        ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
+        List<Jogador> elenco = jogadorRepository.findByClube(clube);
+        Map<SetorTatico, Long> porSetor = elenco.stream()
+                .collect(Collectors.groupingBy(
+                        jogador -> SetorTatico.de(jogador.getPosicao()),
+                        Collectors.counting()));
+        int total = elenco.size();
+        int minimo = FormacaoTatica.TOTAL_TITULARES + FormacaoTatica.TOTAL_RESERVAS;
+
+        List<EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade> formacoes = new ArrayList<>();
+        for (FormacaoTatica formacao : FormacaoTatica.values()) {
+            int goleiros = faltam(formacao.getGoleiros(), porSetor, SetorTatico.GOLEIRO);
+            int defensores = faltam(formacao.getDefensores(), porSetor, SetorTatico.DEFENSOR);
+            int meias = faltam(formacao.getMeioCampistas(), porSetor, SetorTatico.MEIO_CAMPO);
+            int atacantes = faltam(formacao.getAtacantes(), porSetor, SetorTatico.ATACANTE);
+            int faltamSetores = goleiros + defensores + meias + atacantes;
+            int reservas = Math.max(0, minimo - (total + faltamSetores));
+            formacoes.add(new EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade(
+                    formacao.getDescricao(),
+                    faltamSetores + reservas == 0,
+                    goleiros, defensores, meias, atacantes, reservas));
+        }
+
+        EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade recomendada = formacoes.stream()
+                .min(Comparator.comparingInt(this::totalFaltante))
+                .orElseThrow();
+        boolean escalavel = recomendada.viavel();
+        return new EscalacaoDisponibilidadeResponseDTO(
+                escalavel ? EscalacaoDisponibilidadeResponseDTO.ESCALAVEL
+                        : EscalacaoDisponibilidadeResponseDTO.BUSCAR_REFORCOS,
+                total,
+                minimo,
+                new EscalacaoDisponibilidadeResponseDTO.ElencoPorSetor(
+                        porSetor.getOrDefault(SetorTatico.GOLEIRO, 0L).intValue(),
+                        porSetor.getOrDefault(SetorTatico.DEFENSOR, 0L).intValue(),
+                        porSetor.getOrDefault(SetorTatico.MEIO_CAMPO, 0L).intValue(),
+                        porSetor.getOrDefault(SetorTatico.ATACANTE, 0L).intValue()),
+                recomendada.formacao(),
+                formacoes);
+    }
+
+    private int faltam(int exigido, Map<SetorTatico, Long> porSetor, SetorTatico setor) {
+        return (int) Math.max(0, exigido - porSetor.getOrDefault(setor, 0L));
+    }
+
+    private int totalFaltante(EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade formacao) {
+        return formacao.faltamGoleiros() + formacao.faltamDefensores()
+                + formacao.faltamMeioCampistas() + formacao.faltamAtacantes() + formacao.faltamReservas();
+    }
+
+    private FormacaoTatica validarFormacao(String formacao) {
+        return FormacaoTatica.de(formacao).orElseThrow(() -> new DadosInvalidosException(
+                "Formação inválida. Formações permitidas: " + FormacaoTatica.descricoesPermitidas()));
+    }
+
+    private void validarQuantidades(List<Long> titulares, List<Long> reservas) {
+        if (titulares.size() != FormacaoTatica.TOTAL_TITULARES) {
+            throw new DadosInvalidosException(
+                    "A escalação deve ter exatamente " + FormacaoTatica.TOTAL_TITULARES + " titulares");
+        }
+        if (reservas.size() != FormacaoTatica.TOTAL_RESERVAS) {
+            throw new DadosInvalidosException(
+                    "A escalação deve ter exatamente " + FormacaoTatica.TOTAL_RESERVAS + " reservas");
+        }
+    }
+
+    private void validarComposicao(FormacaoTatica formacao, List<Jogador> titulares) {
+        Map<SetorTatico, Long> porSetor = titulares.stream()
+                .collect(Collectors.groupingBy(
+                        jogador -> SetorTatico.de(jogador.getPosicao()),
+                        Collectors.counting()));
+        if (porSetor.containsKey(SetorTatico.DESCONHECIDO)) {
+            throw new DadosInvalidosException(
+                    "Há titular com posição não reconhecida. Posições aceitas: GOLEIRO, ZAGUEIRO, LATERAL, MEIO_CAMPO, ATACANTE");
+        }
+        if (porSetor.getOrDefault(SetorTatico.GOLEIRO, 0L) < 1) {
+            throw new DadosInvalidosException("A escalação precisa de um goleiro titular");
+        }
+        exigirSetor(porSetor, SetorTatico.GOLEIRO, formacao.getGoleiros(), formacao);
+        exigirSetor(porSetor, SetorTatico.DEFENSOR, formacao.getDefensores(), formacao);
+        exigirSetor(porSetor, SetorTatico.MEIO_CAMPO, formacao.getMeioCampistas(), formacao);
+        exigirSetor(porSetor, SetorTatico.ATACANTE, formacao.getAtacantes(), formacao);
+    }
+
+    private void exigirSetor(
+            Map<SetorTatico, Long> porSetor,
+            SetorTatico setor,
+            int esperado,
+            FormacaoTatica formacao
+    ) {
+        long atual = porSetor.getOrDefault(setor, 0L);
+        if (atual != esperado) {
+            throw new DadosInvalidosException("A formação " + formacao.getDescricao() + " exige " + esperado
+                    + " titular(es) no setor " + setor.name() + ", mas foram enviados " + atual);
+        }
     }
 
     private List<Long> juntarIds(List<Long> titulares, List<Long> reservas) {

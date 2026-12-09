@@ -97,10 +97,15 @@ class PropriedadeClubeIntegrationTest {
 
     @Test
     void escalacaoUsaClubeDoTokenERecusaJogadorAdversario() throws Exception {
+        List<Long> titularesPropios = salvarJogadores(clubeAutenticado,
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE", "ATACANTE");
+        List<Long> reservasPropias = salvarJogadores(clubeAutenticado,
+                "GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE");
         String escalacaoPropria = objectMapper.writeValueAsString(Map.of(
                 "clubeId", clubeAdversario.getId(),
-                "titulares", List.of(jogadorDoUsuario.getId()),
-                "reservas", List.of(),
+                "titulares", titularesPropios,
+                "reservas", reservasPropias,
                 "formacao", "4-3-3"
         ));
         mockMvc.perform(post("/escalacao")
@@ -110,9 +115,12 @@ class PropriedadeClubeIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nomeClube").value(clubeAutenticado.getNome()));
 
+        List<Long> titularesAdversarios = salvarJogadores(clubeAdversario,
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE", "ATACANTE");
         String escalacaoAdversaria = objectMapper.writeValueAsString(Map.of(
-                "titulares", List.of(jogadorAdversario.getId()),
-                "reservas", List.of(),
+                "titulares", titularesAdversarios,
+                "reservas", reservasPropias,
                 "formacao", "4-3-3"
         ));
         mockMvc.perform(post("/escalacao")
@@ -159,6 +167,16 @@ class PropriedadeClubeIntegrationTest {
         ClubeEntity clube = new ClubeEntity(nome, "SP", "Brasil");
         clube.setTecnico(tecnico);
         return clubeRepository.save(clube);
+    }
+
+    private List<Long> salvarJogadores(ClubeEntity clube, String... posicoes) {
+        List<Long> ids = new java.util.ArrayList<>();
+        for (String posicao : posicoes) {
+            Jogador jogador = new Jogador(posicao + "-" + ids.size() + "-" + clube.getId(), posicao, 70, false, false, clube);
+            jogador.setValorMercado(new BigDecimal("1000"));
+            ids.add(jogadorRepository.save(jogador).getId());
+        }
+        return ids;
     }
 
     private Jogador salvarJogador(String nome, ClubeEntity clube) {

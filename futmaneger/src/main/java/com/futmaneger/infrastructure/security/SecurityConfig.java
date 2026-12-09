@@ -97,6 +97,8 @@ public class SecurityConfig {
                         ).authenticated()
                         .requestMatchers(HttpMethod.POST, "/escalacao", "/escalacao/teste")
                         .authenticated()
+                        .requestMatchers(HttpMethod.GET, "/escalacao/disponibilidade")
+                        .authenticated()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/transferencias/comprar",
