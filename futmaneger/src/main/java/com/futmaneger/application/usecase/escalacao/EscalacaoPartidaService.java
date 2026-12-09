@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class EscalacaoPartidaService {
+    private static final Logger LOG = LoggerFactory.getLogger(EscalacaoPartidaService.class);
+
     private final JogadorRepository jogadorRepository;
     private final EscalacaoValidator validator;
     private final DisponibilidadeEscalacaoService disponibilidadeService;
@@ -36,12 +40,46 @@ public class EscalacaoPartidaService {
         return escalacao;
     }
 
+    /**
+     * Usa a escalação cadastrada. Em partidas estritas (do usuário), uma escalação inválida
+     * é recusada para que o técnico cadastre outra. Nas demais, ela é substituída por uma
+     * escalação automática, para que a temporada não pare por causa de outro clube.
+     */
+    public EscalacaoEntity obterParaPartida(
+            EscalacaoEntity existente,
+            ClubeEntity clube,
+            boolean estrita
+    ) {
+        if (estrita) {
+            return validar(existente, clube);
+        }
+        try {
+            return validar(existente, clube);
+        } catch (DadosInvalidosException exception) {
+            LOG.warn("Escalação do clube {} substituída por uma automática: {}",
+                    clube.getNome(), exception.getMessage());
+            return gerarAutomatica(clube);
+        }
+    }
+
+    /**
+     * Monta a melhor escalação possível. Com um elenco que permite uma formação, o resultado
+     * segue todas as regras. Sem isso, os titulares ausentes de um setor são completados
+     * pelos melhores jogadores restantes, para que clubes controlados pelo sistema continuem
+     * jogando. Abaixo de 11 jogadores não há time e a geração é recusada.
+     */
     public EscalacaoEntity gerarAutomatica(ClubeEntity clube) {
         List<Jogador> jogadores = jogadorRepository.findByClube(clube);
-        FormacaoTatica formacao = disponibilidadeService.encontrarFormacaoViavel(jogadores)
-                .orElseThrow(() -> new DadosInvalidosException(
-                        "Não foi possível gerar uma escalação automática válida para o clube "
-                                + clube.getNome() + ". Nenhuma formação é viável; busque reforços"));
+        if (jogadores.size() < FormacaoTatica.TOTAL_TITULARES) {
+            throw new DadosInvalidosException(
+                    "Não foi possível gerar uma escalação automática para o clube "
+                            + clube.getNome() + ": o elenco tem " + jogadores.size()
+                            + " jogadores e são necessários pelo menos "
+                            + FormacaoTatica.TOTAL_TITULARES + ". Busque reforços");
+        }
+        boolean formacaoViavel = disponibilidadeService
+                .encontrarFormacaoViavel(jogadores).isPresent();
+        FormacaoTatica formacao = disponibilidadeService.recomendarFormacao(jogadores);
 
         EscalacaoEntity escalacao = new EscalacaoEntity();
         escalacao.setClube(clube);
@@ -54,6 +92,11 @@ public class EscalacaoPartidaService {
         titulares.addAll(selecionar(
                 jogadores, SetorTatico.MEIO_CAMPO, formacao.getMeioCampistas()));
         titulares.addAll(selecionar(jogadores, SetorTatico.ATACANTE, formacao.getAtacantes()));
+        jogadores.stream()
+                .filter(jogador -> !titulares.contains(jogador))
+                .sorted(Comparator.comparingInt(Jogador::getForca).reversed())
+                .limit(FormacaoTatica.TOTAL_TITULARES - titulares.size())
+                .forEach(titulares::add);
         titulares.forEach(jogador -> adicionar(escalacao, jogador,
                 EscalacaoJogadorEntity.TipoJogador.TITULAR));
 
@@ -64,16 +107,17 @@ public class EscalacaoPartidaService {
                 .forEach(jogador -> adicionar(escalacao, jogador,
                         EscalacaoJogadorEntity.TipoJogador.RESERVA));
 
-        try {
-            validator.validarParaPartida(escalacao, clube);
-        } catch (DadosInvalidosException exception) {
-            throw new DadosInvalidosException(
-                    "Não foi possível gerar uma escalação automática válida para o clube "
-                            + clube.getNome() + ". " + exception.getMessage());
+        if (formacaoViavel) {
+            try {
+                validator.validarParaPartida(escalacao, clube);
+            } catch (DadosInvalidosException exception) {
+                throw new DadosInvalidosException(
+                        "Não foi possível gerar uma escalação automática válida para o clube "
+                                + clube.getNome() + ". " + exception.getMessage());
+            }
         }
         return escalacao;
     }
-
     private List<Jogador> selecionar(
             List<Jogador> jogadores,
             SetorTatico setor,

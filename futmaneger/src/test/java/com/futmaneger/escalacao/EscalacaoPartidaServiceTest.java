@@ -61,9 +61,92 @@ class EscalacaoPartidaServiceTest {
 
         assertThatThrownBy(() -> service.gerarAutomatica(clube))
                 .isInstanceOf(DadosInvalidosException.class)
-                .hasMessageContaining("automática válida")
-                .hasMessageContaining("Nenhuma formação é viável")
-                .hasMessageContaining("busque reforços");
+                .hasMessageContaining("escalação automática")
+                .hasMessageContaining("pelo menos 11")
+                .hasMessageContaining("Busque reforços");
+    }
+
+    @Test
+    void clubeAutomaticoSemFormacaoViavelAindaMontaOnzeTitulares() {
+        String[] semGoleiro = {
+                "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE",
+                "VOLANTE", "MEIA", "MEIO_CAMPO", "ATACANTE", "ATACANTE", "ZAGUEIRO"
+        };
+        List<Jogador> jogadores = elenco(clube, semGoleiro);
+        when(jogadorRepository.findByClube(clube)).thenReturn(jogadores);
+
+        assertThat(disponibilidadeService.analisar(jogadores).situacao())
+                .isEqualTo("BUSCAR_REFORCOS");
+        EscalacaoEntity escalacao = service.gerarAutomatica(clube);
+
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
+                .hasSize(11);
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.RESERVA)
+                .hasSize(6);
+    }
+
+    @Test
+    void vagaSemJogadorDoSetorEhPreenchidaPeloMaisForteRestante() {
+        // 4-4-2 sem goleiro: a vaga é preenchida pelo jogador mais forte que sobrar.
+        String[] posicoes = {
+                "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO",
+                "ATACANTE", "ATACANTE",
+                "ATACANTE", "MEIO_CAMPO", "ZAGUEIRO", "LATERAL", "LATERAL", "ATACANTE", "MEIO_CAMPO"
+        };
+        List<Jogador> jogadores = elenco(clube, posicoes);
+        Jogador maisForte = jogadores.get(10);
+        ReflectionTestUtils.setField(maisForte, "forca", 99);
+        when(jogadorRepository.findByClube(clube)).thenReturn(jogadores);
+
+        EscalacaoEntity escalacao = service.gerarAutomatica(clube);
+
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
+                .extracting(EscalacaoJogadorEntity::getJogador)
+                .hasSize(11)
+                .contains(maisForte);
+    }
+
+    @Test
+    void escalacaoDesatualizadaEhSubstituidaEmPartidaNaoEstrita() {
+        when(jogadorRepository.findByClube(clube)).thenReturn(elenco(clube));
+        EscalacaoEntity legada = new EscalacaoEntity();
+        legada.setClube(clube);
+        legada.setFormacao("4-4-2");
+        adicionar(legada, jogador(1L, "Craque", "ATACANTE", clube),
+                EscalacaoJogadorEntity.TipoJogador.TITULAR);
+
+        EscalacaoEntity usada = service.obterParaPartida(legada, clube, false);
+
+        assertThat(usada).isNotSameAs(legada);
+        assertThat(usada.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
+                .hasSize(11);
+    }
+
+    @Test
+    void escalacaoDesatualizadaContinuaRecusadaEmPartidaEstrita() {
+        EscalacaoEntity legada = new EscalacaoEntity();
+        legada.setClube(clube);
+        legada.setFormacao("4-4-2");
+        adicionar(legada, jogador(1L, "Craque", "ATACANTE", clube),
+                EscalacaoJogadorEntity.TipoJogador.TITULAR);
+
+        assertThatThrownBy(() -> service.obterParaPartida(legada, clube, true))
+                .isInstanceOf(DadosInvalidosException.class)
+                .hasMessageContaining("inválida ou desatualizada");
+    }
+
+    @Test
+    void escalacaoValidaEhMantidaEmPartidaNaoEstrita() {
+        when(jogadorRepository.findByClube(clube)).thenReturn(elenco(clube));
+        EscalacaoEntity valida = service.gerarAutomatica(clube);
+
+        assertThat(service.obterParaPartida(valida, clube, false)).isSameAs(valida);
     }
 
     @Test

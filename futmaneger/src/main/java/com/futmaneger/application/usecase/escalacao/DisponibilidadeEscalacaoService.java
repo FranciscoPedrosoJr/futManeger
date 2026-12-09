@@ -37,6 +37,11 @@ public class DisponibilidadeEscalacaoService {
                         .toList());
     }
 
+    /** Formação viável ou, se nenhuma for, a que exige menos reforços. */
+    public FormacaoTatica recomendarFormacao(List<Jogador> elenco) {
+        return calcular(elenco).recomendada().formacao();
+    }
+
     public Optional<FormacaoTatica> encontrarFormacaoViavel(List<Jogador> elenco) {
         AnaliseFormacao recomendada = calcular(elenco).recomendada();
         return recomendada.viavel()

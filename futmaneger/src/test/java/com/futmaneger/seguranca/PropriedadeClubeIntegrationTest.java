@@ -154,6 +154,20 @@ class PropriedadeClubeIntegrationTest {
     }
 
     @Test
+    void filtroDePosicaoIgnoraCaixaEEspacosDeDadosLegados() {
+        Jogador legado = new Jogador("Legado", " ataCante ", 70, false, false, clubeAutenticado);
+        legado.setValorMercado(new BigDecimal("1000"));
+        jogadorRepository.save(legado);
+
+        List<Jogador> encontrados = jogadorRepository.findAll(
+                com.futmaneger.infrastructure.specification.JogadorSpecification.comFiltros(
+                        new com.futmaneger.application.dto.JogadorFiltroDTO(
+                                "Legado", null, " ATACANTE ")));
+
+        assertThat(encontrados).extracting(Jogador::getNome).containsExactly("Legado");
+    }
+
+    @Test
     void disponibilidadeRetornaBadRequestQuandoTecnicoNaoTemClube() throws Exception {
         TecnicoEntity tecnicoSemClube = salvarTecnico(
                 "Técnico sem clube", "tecnico.sem.clube@teste.com");

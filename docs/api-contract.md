@@ -184,6 +184,9 @@ em testes ou ambientes isolados.
   - `posicao` aceita somente `GOLEIRO`, `ZAGUEIRO`, `LATERAL`, `MEIO_CAMPO` ou `ATACANTE`.
     O backend ignora espaços nas extremidades, aceita diferenças entre maiúsculas/minúsculas e persiste
     o valor canônico em maiúsculas. Outros valores retornam 400.
+  - Jogadores já cadastrados com outra grafia são padronizados na inicialização da aplicação
+    (ex.: `meia` e `Meio-Campo` viram `MEIO_CAMPO`). Valores ambíguos, como `VOLANTE` ou `PONTA`, não são
+    alterados, aparecem em `elenco.posicoesDesconhecidas` e precisam ser corrigidos via `PUT /editar/jogador/{id}`.
   - O `valorMercado` é calculado automaticamente a partir da força.
   - Response (201): lista de `JogadorResponseDTO`.
 - `PUT /editar/jogador/{id}` — edita jogador (**ADMIN**).
@@ -191,6 +194,7 @@ em testes ou ambientes isolados.
   - Quando informado, `posicao` segue o mesmo vocabulário canônico do cadastro; valores inválidos retornam 400.
 - `POST /buscar/jogadores` — busca filtrada.
   - Request: `{ "nome": string, "forca": number, "posicao": string }` (campos opcionais)
+  - O filtro de `posicao` ignora diferenças de maiúsculas/minúsculas e espaços nas extremidades.
 - `GET /buscar/clube/{clubeId}/jogadores` — elenco de um clube.
 - `DELETE /excluir/jogador/{jogadorId}` — exclui jogador (**ADMIN**).
 
@@ -494,10 +498,14 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
     - Os reservas podem ser de qualquer posição.
     - Titular com posição fora da tabela acima é rejeitado.
     - Antes de cada partida, o backend valida novamente a escalação persistida. Uma venda, desvinculação,
-      mudança de posição ou escalação legada que deixe as regras inválidas exige uma nova escalação.
-    - Escalações automáticas obedecem às mesmas regras e usam `formacaoRecomendada`, podendo escolher
-      `4-4-2`, `4-3-3` ou `3-5-2`. Se nenhuma formação for viável ou não houver 6 reservas,
-      a partida não é simulada e o erro 400 orienta a buscar reforços.
+      mudança de posição ou escalação legada que deixe as regras inválidas torna a escalação inválida.
+      Nas partidas do usuário (que exigem escalação cadastrada) a partida é recusada com 400 e o técnico
+      precisa cadastrar uma nova escalação. Nas demais partidas, a escalação inválida é substituída por
+      uma escalação automática, para que a temporada não pare por causa de outro clube.
+    - Escalações automáticas usam `formacaoRecomendada`, podendo escolher `4-4-2`, `4-3-3` ou `3-5-2`.
+      Se o elenco não permitir nenhuma formação, os titulares que faltam em um setor são completados
+      pelos melhores jogadores restantes. Clubes com menos de 11 jogadores não conseguem jogar:
+      a partida é recusada com 400 e a mensagem orienta a buscar reforços.
   - Erros:
     - 400: quantidade errada, formação inválida ou ausente, jogador repetido, ID nulo, falta de goleiro,
       composição que não bate com a formação, posição não reconhecida. O texto vem em `detail`

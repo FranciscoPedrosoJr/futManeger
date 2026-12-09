@@ -419,7 +419,7 @@ public class SimularRodadaUseCase {
         if (clube.getTecnico() != null) {
             Optional<EscalacaoEntity> existente = escalacaoRepository.findTopByClubeOrderByDataHoraDesc(clube);
             if (existente.isPresent()) {
-                return escalacaoPartidaService.validar(existente.get(), clube);
+                return escalacaoPartidaService.obterParaPartida(existente.get(), clube, estrita);
             }
             if (estrita) {
                 throw new NaoEncontradoException("Escalação não encontrada para clube: " + clube.getNome() + ", cadastre uma escalação para seguir");

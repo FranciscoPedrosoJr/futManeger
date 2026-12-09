@@ -24,7 +24,9 @@ public class JogadorSpecification {
             }
 
             if (filtro.posicao() != null && !filtro.posicao().isEmpty()) {
-                predicates.add(criteriaBuilder.equal(root.get("posicao"), filtro.posicao()));
+                predicates.add(criteriaBuilder.equal(
+                        criteriaBuilder.upper(criteriaBuilder.trim(root.get("posicao"))),
+                        filtro.posicao().trim().toUpperCase(java.util.Locale.ROOT)));
             }
 
             if (predicates.isEmpty())
