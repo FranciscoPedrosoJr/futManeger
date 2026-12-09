@@ -32,6 +32,15 @@ public class EscalacaoController {
             summary = "Consulta formações viáveis para o elenco do clube autenticado",
             description = "Informa jogadores por setor e reforços necessários por formação"
     )
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = EscalacaoDisponibilidadeResponseDTO.class)
+            )
+    )
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
     public ResponseEntity<EscalacaoDisponibilidadeResponseDTO> consultarDisponibilidade() {
         return ResponseEntity.ok(useCase.consultarDisponibilidade());
     }
@@ -47,17 +56,24 @@ public class EscalacaoController {
             )
     )
     @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
-    @ApiResponse(
-            responseCode = "404",
-            description = "Um ou mais jogadores não foram encontrados",
-            content = @Content
-    )
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
     public ResponseEntity<EscalacaoResponseDTO> escalar(@RequestBody EscalacaoRequestDTO request) {
         EscalacaoResponseDTO response = useCase.escalar(request);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/teste")
+    @Operation(summary = "Define a escalação do clube autenticado (alias de teste)")
+    @ApiResponse(
+            responseCode = "200",
+            description = "OK",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = EscalacaoResponseDTO.class)
+            )
+    )
+    @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
+    @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
     public ResponseEntity<EscalacaoResponseDTO> escalarNovo(@RequestBody EscalacaoRequestDTO request) {
         EscalacaoResponseDTO response = useCase.escalar(request);
         return ResponseEntity.ok(response);

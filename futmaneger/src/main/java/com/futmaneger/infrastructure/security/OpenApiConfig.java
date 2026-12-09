@@ -77,6 +77,7 @@ public class OpenApiConfig {
                         "Token ausente, inválido, revogado ou expirado"
                 ))
                 .addResponses("Forbidden", criarProblemResponse("Perfil ou propriedade insuficiente"))
+                .addResponses("NotFound", criarProblemResponse("Recurso não encontrado"))
                 .addResponses("Conflict", criarProblemResponse(
                         "E-mail já cadastrado ou atualização concorrente"
                 ));

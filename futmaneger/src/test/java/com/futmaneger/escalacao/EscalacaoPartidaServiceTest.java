@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.usecase.escalacao.DisponibilidadeEscalacaoService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoPartidaService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoValidator;
 import com.futmaneger.domain.entity.Jogador;
@@ -26,14 +27,30 @@ class EscalacaoPartidaServiceTest {
             "GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE"
     };
 
+    private static final String[] ELENCO_433 = {
+            "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL", "LATERAL",
+            "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO",
+            "ATACANTE", "ATACANTE", "ATACANTE",
+            "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL", "ATACANTE", "ATACANTE"
+    };
+    private static final String[] ELENCO_352 = {
+            "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+            "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO",
+            "ATACANTE", "ATACANTE",
+            "GOLEIRO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE"
+    };
+
     private JogadorRepository jogadorRepository;
+    private DisponibilidadeEscalacaoService disponibilidadeService;
     private EscalacaoPartidaService service;
     private ClubeEntity clube;
 
     @BeforeEach
     void configurar() {
         jogadorRepository = mock(JogadorRepository.class);
-        service = new EscalacaoPartidaService(jogadorRepository, new EscalacaoValidator());
+        disponibilidadeService = new DisponibilidadeEscalacaoService();
+        service = new EscalacaoPartidaService(
+                jogadorRepository, new EscalacaoValidator(), disponibilidadeService);
         clube = clube(1L, "Clube");
     }
 
@@ -45,7 +62,7 @@ class EscalacaoPartidaServiceTest {
         assertThatThrownBy(() -> service.gerarAutomatica(clube))
                 .isInstanceOf(DadosInvalidosException.class)
                 .hasMessageContaining("automática válida")
-                .hasMessageContaining("exatamente 11 titulares")
+                .hasMessageContaining("Nenhuma formação é viável")
                 .hasMessageContaining("busque reforços");
     }
 
@@ -55,6 +72,44 @@ class EscalacaoPartidaServiceTest {
 
         EscalacaoEntity escalacao = service.gerarAutomatica(clube);
 
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
+                .hasSize(11);
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.RESERVA)
+                .hasSize(6);
+    }
+
+    @Test
+    void usa433QuandoEssaEhAUnicaFormacaoViavel() {
+        List<Jogador> jogadores = elenco(clube, ELENCO_433);
+        when(jogadorRepository.findByClube(clube)).thenReturn(jogadores);
+
+        var disponibilidade = disponibilidadeService.analisar(jogadores);
+        EscalacaoEntity escalacao = service.gerarAutomatica(clube);
+
+        assertThat(disponibilidade.situacao()).isEqualTo("ESCALAVEL");
+        assertThat(disponibilidade.formacaoRecomendada()).isEqualTo("4-3-3");
+        assertThat(escalacao.getFormacao()).isEqualTo("4-3-3");
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
+                .hasSize(11);
+        assertThat(escalacao.getJogadores())
+                .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.RESERVA)
+                .hasSize(6);
+    }
+
+    @Test
+    void usa352QuandoElencoNaoConsegueMontar442() {
+        List<Jogador> jogadores = elenco(clube, ELENCO_352);
+        when(jogadorRepository.findByClube(clube)).thenReturn(jogadores);
+
+        var disponibilidade = disponibilidadeService.analisar(jogadores);
+        EscalacaoEntity escalacao = service.gerarAutomatica(clube);
+
+        assertThat(disponibilidade.situacao()).isEqualTo("ESCALAVEL");
+        assertThat(disponibilidade.formacaoRecomendada()).isEqualTo("3-5-2");
+        assertThat(escalacao.getFormacao()).isEqualTo("3-5-2");
         assertThat(escalacao.getJogadores())
                 .filteredOn(item -> item.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
                 .hasSize(11);
@@ -93,9 +148,13 @@ class EscalacaoPartidaServiceTest {
     }
 
     private List<Jogador> elenco(ClubeEntity dono) {
+        return elenco(dono, ELENCO_442);
+    }
+
+    private List<Jogador> elenco(ClubeEntity dono, String[] posicoes) {
         List<Jogador> jogadores = new ArrayList<>();
-        for (int i = 0; i < ELENCO_442.length; i++) {
-            jogadores.add(jogador((long) i + 1, "J" + i, ELENCO_442[i], dono));
+        for (int i = 0; i < posicoes.length; i++) {
+            jogadores.add(jogador((long) i + 1, "J" + i, posicoes[i], dono));
         }
         return jogadores;
     }

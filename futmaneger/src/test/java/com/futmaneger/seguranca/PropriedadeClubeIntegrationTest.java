@@ -3,6 +3,7 @@ package com.futmaneger.seguranca;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -150,6 +151,52 @@ class PropriedadeClubeIntegrationTest {
 
         mockMvc.perform(get("/escalacao/disponibilidade"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void disponibilidadeRetornaBadRequestQuandoTecnicoNaoTemClube() throws Exception {
+        TecnicoEntity tecnicoSemClube = salvarTecnico(
+                "Técnico sem clube", "tecnico.sem.clube@teste.com");
+        String tokenSemClube = gerarToken(tecnicoSemClube);
+
+        mockMvc.perform(get("/escalacao/disponibilidade")
+                        .header("Authorization", "Bearer " + tokenSemClube))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void escalacaoRetornaProblemDetailParaValidacaoEJogadoresInexistentes() throws Exception {
+        String quantidadeInvalida = objectMapper.writeValueAsString(Map.of(
+                "titulares", List.of(jogadorDoUsuario.getId()),
+                "reservas", List.of(),
+                "formacao", "4-4-2"
+        ));
+        mockMvc.perform(post("/escalacao")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(quantidadeInvalida))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value(
+                        org.hamcrest.Matchers.containsString("exatamente 11 titulares")));
+
+        List<Long> idsInexistentes = java.util.stream.LongStream
+                .rangeClosed(10_000, 10_016).boxed().toList();
+        String jogadoresInexistentes = objectMapper.writeValueAsString(Map.of(
+                "titulares", idsInexistentes.subList(0, 11),
+                "reservas", idsInexistentes.subList(11, 17),
+                "formacao", "4-4-2"
+        ));
+        mockMvc.perform(post("/escalacao")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jogadoresInexistentes))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value(
+                        org.hamcrest.Matchers.containsString("não foram encontrados")));
     }
 
     @Test

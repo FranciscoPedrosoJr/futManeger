@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
+import com.futmaneger.application.usecase.escalacao.DisponibilidadeEscalacaoService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoUseCase;
 import com.futmaneger.application.usecase.escalacao.EscalacaoValidator;
 import com.futmaneger.domain.entity.Jogador;
@@ -48,7 +49,8 @@ class EscalacaoOwnershipTest {
                 jogadorRepository,
                 escalacaoRepository,
                 escalacaoJogadorRepository,
-                new EscalacaoValidator()
+                new EscalacaoValidator(),
+                new DisponibilidadeEscalacaoService()
         );
     }
 

@@ -11,6 +11,7 @@ import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
+import com.futmaneger.application.usecase.escalacao.DisponibilidadeEscalacaoService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoUseCase;
 import com.futmaneger.application.usecase.escalacao.EscalacaoValidator;
 import com.futmaneger.domain.entity.Jogador;
@@ -56,7 +57,8 @@ class EscalacaoValidacaoTest {
     void configurar() {
         useCase = new EscalacaoUseCase(
                 clubeDoUsuarioService, jogadorRepository, escalacaoRepository,
-                escalacaoJogadorRepository, new EscalacaoValidator());
+                escalacaoJogadorRepository, new EscalacaoValidator(),
+                new DisponibilidadeEscalacaoService());
         clube = new ClubeEntity("Clube", "SP", "Brasil");
         clube.setId(1L);
         when(clubeDoUsuarioService.obterClubeObrigatorio()).thenReturn(clube);

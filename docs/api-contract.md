@@ -495,8 +495,9 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
     - Titular com posição fora da tabela acima é rejeitado.
     - Antes de cada partida, o backend valida novamente a escalação persistida. Uma venda, desvinculação,
       mudança de posição ou escalação legada que deixe as regras inválidas exige uma nova escalação.
-    - Escalações automáticas obedecem às mesmas regras. Se o clube não tiver 11 titulares compatíveis e
-      6 reservas, a partida não é simulada e o erro 400 orienta a buscar reforços.
+    - Escalações automáticas obedecem às mesmas regras e usam `formacaoRecomendada`, podendo escolher
+      `4-4-2`, `4-3-3` ou `3-5-2`. Se nenhuma formação for viável ou não houver 6 reservas,
+      a partida não é simulada e o erro 400 orienta a buscar reforços.
   - Erros:
     - 400: quantidade errada, formação inválida ou ausente, jogador repetido, ID nulo, falta de goleiro,
       composição que não bate com a formação, posição não reconhecida. O texto vem em `detail`
@@ -529,6 +530,24 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
           "faltamMeioCampistas": 0,
           "faltamAtacantes": 0,
           "faltamReservas": 0
+        },
+        {
+          "formacao": "4-3-3",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
+        },
+        {
+          "formacao": "3-5-2",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
         }
       ]
     }
@@ -540,7 +559,7 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
   - `elenco.posicoesDesconhecidas` informa jogadores legados com posição fora do vocabulário canônico.
     Eles contam no total e podem ser reservas, mas precisam ser editados para ocupar um setor titular.
   - `formacaoRecomendada`: a formação viável de menor ordem na lista (4-4-2, 4-3-3, 3-5-2) ou, se nenhuma for
-    viável, a que exige menos reforços.
+    viável, a que exige menos reforços. A geração automática usa essa formação quando ela é viável.
   - Fluxo sugerido para o front:
     1. Chamar `GET /escalacao/disponibilidade` ao abrir a tela de escalação.
     2. Se a formação escolhida tiver `viavel: true`, permitir a escalação normalmente.

@@ -19,13 +19,16 @@ import org.springframework.stereotype.Service;
 public class EscalacaoPartidaService {
     private final JogadorRepository jogadorRepository;
     private final EscalacaoValidator validator;
+    private final DisponibilidadeEscalacaoService disponibilidadeService;
 
     public EscalacaoPartidaService(
             JogadorRepository jogadorRepository,
-            EscalacaoValidator validator
+            EscalacaoValidator validator,
+            DisponibilidadeEscalacaoService disponibilidadeService
     ) {
         this.jogadorRepository = jogadorRepository;
         this.validator = validator;
+        this.disponibilidadeService = disponibilidadeService;
     }
 
     public EscalacaoEntity validar(EscalacaoEntity escalacao, ClubeEntity clubeEsperado) {
@@ -34,17 +37,23 @@ public class EscalacaoPartidaService {
     }
 
     public EscalacaoEntity gerarAutomatica(ClubeEntity clube) {
+        List<Jogador> jogadores = jogadorRepository.findByClube(clube);
+        FormacaoTatica formacao = disponibilidadeService.encontrarFormacaoViavel(jogadores)
+                .orElseThrow(() -> new DadosInvalidosException(
+                        "Não foi possível gerar uma escalação automática válida para o clube "
+                                + clube.getNome() + ". Nenhuma formação é viável; busque reforços"));
+
         EscalacaoEntity escalacao = new EscalacaoEntity();
         escalacao.setClube(clube);
         escalacao.setDataHora(LocalDateTime.now());
-        escalacao.setFormacao(FormacaoTatica.F_4_4_2.getDescricao());
+        escalacao.setFormacao(formacao.getDescricao());
 
-        List<Jogador> jogadores = jogadorRepository.findByClube(clube);
         List<Jogador> titulares = new ArrayList<>();
-        titulares.addAll(selecionar(jogadores, SetorTatico.GOLEIRO, 1));
-        titulares.addAll(selecionar(jogadores, SetorTatico.DEFENSOR, 4));
-        titulares.addAll(selecionar(jogadores, SetorTatico.MEIO_CAMPO, 4));
-        titulares.addAll(selecionar(jogadores, SetorTatico.ATACANTE, 2));
+        titulares.addAll(selecionar(jogadores, SetorTatico.GOLEIRO, formacao.getGoleiros()));
+        titulares.addAll(selecionar(jogadores, SetorTatico.DEFENSOR, formacao.getDefensores()));
+        titulares.addAll(selecionar(
+                jogadores, SetorTatico.MEIO_CAMPO, formacao.getMeioCampistas()));
+        titulares.addAll(selecionar(jogadores, SetorTatico.ATACANTE, formacao.getAtacantes()));
         titulares.forEach(jogador -> adicionar(escalacao, jogador,
                 EscalacaoJogadorEntity.TipoJogador.TITULAR));
 

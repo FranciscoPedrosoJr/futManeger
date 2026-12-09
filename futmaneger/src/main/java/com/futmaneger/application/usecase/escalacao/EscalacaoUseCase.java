@@ -16,7 +16,6 @@ import com.futmaneger.infrastructure.persistence.jpa.EscalacaoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.JogadorJpaRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,19 +32,22 @@ public class EscalacaoUseCase {
     private final EscalacaoRepository escalacaoRepository;
     private final EscalacaoJogadorRepository escalacaoJogadorRepository;
     private final EscalacaoValidator validator;
+    private final DisponibilidadeEscalacaoService disponibilidadeService;
 
     public EscalacaoUseCase(
             ClubeDoUsuarioService clubeDoUsuarioService,
             JogadorJpaRepository jogadorRepository,
             EscalacaoRepository escalacaoRepository,
             EscalacaoJogadorRepository escalacaoJogadorRepository,
-            EscalacaoValidator validator
+            EscalacaoValidator validator,
+            DisponibilidadeEscalacaoService disponibilidadeService
     ) {
         this.clubeDoUsuarioService = clubeDoUsuarioService;
         this.jogadorRepository = jogadorRepository;
         this.escalacaoRepository = escalacaoRepository;
         this.escalacaoJogadorRepository = escalacaoJogadorRepository;
         this.validator = validator;
+        this.disponibilidadeService = disponibilidadeService;
     }
 
     @Transactional
@@ -87,54 +89,7 @@ public class EscalacaoUseCase {
     @Transactional(readOnly = true)
     public EscalacaoDisponibilidadeResponseDTO consultarDisponibilidade() {
         ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
-        List<Jogador> elenco = jogadorRepository.findByClube(clube);
-        Map<SetorTatico, Long> porSetor = elenco.stream()
-                .collect(Collectors.groupingBy(
-                        jogador -> SetorTatico.de(jogador.getPosicao()),
-                        Collectors.counting()));
-        int total = elenco.size();
-        int minimo = FormacaoTatica.TOTAL_TITULARES + FormacaoTatica.TOTAL_RESERVAS;
-
-        List<EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade> formacoes = new ArrayList<>();
-        for (FormacaoTatica formacao : FormacaoTatica.values()) {
-            int goleiros = faltam(formacao.getGoleiros(), porSetor, SetorTatico.GOLEIRO);
-            int defensores = faltam(formacao.getDefensores(), porSetor, SetorTatico.DEFENSOR);
-            int meias = faltam(formacao.getMeioCampistas(), porSetor, SetorTatico.MEIO_CAMPO);
-            int atacantes = faltam(formacao.getAtacantes(), porSetor, SetorTatico.ATACANTE);
-            int faltamSetores = goleiros + defensores + meias + atacantes;
-            int reservas = Math.max(0, minimo - (total + faltamSetores));
-            formacoes.add(new EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade(
-                    formacao.getDescricao(),
-                    faltamSetores + reservas == 0,
-                    goleiros, defensores, meias, atacantes, reservas));
-        }
-
-        EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade recomendada = formacoes.stream()
-                .min(Comparator.comparingInt(this::totalFaltante))
-                .orElseThrow();
-        boolean escalavel = recomendada.viavel();
-        return new EscalacaoDisponibilidadeResponseDTO(
-                escalavel ? EscalacaoDisponibilidadeResponseDTO.ESCALAVEL
-                        : EscalacaoDisponibilidadeResponseDTO.BUSCAR_REFORCOS,
-                total,
-                minimo,
-                new EscalacaoDisponibilidadeResponseDTO.ElencoPorSetor(
-                        porSetor.getOrDefault(SetorTatico.GOLEIRO, 0L).intValue(),
-                        porSetor.getOrDefault(SetorTatico.DEFENSOR, 0L).intValue(),
-                        porSetor.getOrDefault(SetorTatico.MEIO_CAMPO, 0L).intValue(),
-                        porSetor.getOrDefault(SetorTatico.ATACANTE, 0L).intValue(),
-                        porSetor.getOrDefault(SetorTatico.DESCONHECIDO, 0L).intValue()),
-                recomendada.formacao(),
-                formacoes);
-    }
-
-    private int faltam(int exigido, Map<SetorTatico, Long> porSetor, SetorTatico setor) {
-        return (int) Math.max(0, exigido - porSetor.getOrDefault(setor, 0L));
-    }
-
-    private int totalFaltante(EscalacaoDisponibilidadeResponseDTO.FormacaoDisponibilidade formacao) {
-        return formacao.faltamGoleiros() + formacao.faltamDefensores()
-                + formacao.faltamMeioCampistas() + formacao.faltamAtacantes() + formacao.faltamReservas();
+        return disponibilidadeService.analisar(jogadorRepository.findByClube(clube));
     }
 
     private List<Long> juntarIds(List<Long> titulares, List<Long> reservas) {
