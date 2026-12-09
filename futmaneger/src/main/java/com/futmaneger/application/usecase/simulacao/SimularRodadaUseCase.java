@@ -222,13 +222,13 @@ public class SimularRodadaUseCase {
         cobrarSalariosSeMes(edicao, rodada);
 
         if (isUltimaRodada(rodada, edicao) && PONTOS_CORRIDOS.equals(campeonato.getTipo())) {
-            definirCampeao(edicao);
+            definirCampeaoPelaClassificacao(edicao);
             edicao.setEmAndamento(false);
         } else if (MATA_MATA.equals(campeonato.getTipo()) && isUltimaRodada(rodada, edicao) &&
                 edicao.getFaseAtualMataMata() != PartidaMataMataEntity.FaseMataMata.FINAL) {
             gerarRodadasMataMataUseCase.gerarMataMata(edicao);
         } else if (edicao.getFaseAtualMataMata() == PartidaMataMataEntity.FaseMataMata.FINAL) {
-            definirCampeao(edicao);
+            definirCampeaoPelaFinal(edicao);
         }
     }
 
@@ -302,11 +302,7 @@ public class SimularRodadaUseCase {
             ConfrontoMataMataService.ResultadoConfronto decisao =
                     gerarMataMataConfiguravelUseCase.resultadoFinal(edicao);
             if (decisao != null) {
-                edicao.setCampeao(decisao.vencedor());
-                edicao.setVice(decisao.perdedor());
-                edicao.setEmAndamento(false);
-                edicaoRepository.save(edicao);
-                premiacaoService.premiar(edicao.getCampeonato(), decisao.vencedor(), decisao.perdedor());
+                encerrarEdicao(edicao, decisao.vencedor(), decisao.perdedor());
             }
         }
     }
@@ -589,18 +585,35 @@ public class SimularRodadaUseCase {
         tabelaCampeonato.save(tabela);
     }
 
-    private void definirCampeao(EdicaoCampeonatoEntity edicao) {
+    private void definirCampeaoPelaClassificacao(EdicaoCampeonatoEntity edicao) {
         List<TabelaCampeonatoEntity> classificacao = tabelaCampeonato
                 .findByEdicaoOrderByPontosDescSaldoGolsDescGolsProDesc(edicao);
 
-        if (!classificacao.isEmpty()) {
-            ClubeEntity campeao = classificacao.get(0).getClube();
-            ClubeEntity vice = classificacao.size() > 1 ? classificacao.get(1).getClube() : null;
-            edicao.setCampeao(campeao);
-            edicao.setEmAndamento(false);
-            edicaoRepository.save(edicao);
-            premiacaoService.premiar(edicao.getCampeonato(), campeao, vice);
+        if (classificacao.isEmpty()) {
+            return;
         }
+        ClubeEntity campeao = classificacao.get(0).getClube();
+        ClubeEntity vice = classificacao.size() > 1 ? classificacao.get(1).getClube() : null;
+        encerrarEdicao(edicao, campeao, vice);
+    }
+
+    private void definirCampeaoPelaFinal(EdicaoCampeonatoEntity edicao) {
+        List<PartidaMataMataEntity> partidasDaFinal = partidaMataMataRepository
+                .findByEdicaoAndFase(edicao, PartidaMataMataEntity.FaseMataMata.FINAL);
+
+        if (partidasDaFinal.isEmpty() || partidasDaFinal.stream().anyMatch(partida -> !partida.isFinalizada())) {
+            return;
+        }
+        ConfrontoMataMataService.ResultadoConfronto decisao = confrontoMataMataService.resolver(partidasDaFinal);
+        encerrarEdicao(edicao, decisao.vencedor(), decisao.perdedor());
+    }
+
+    private void encerrarEdicao(EdicaoCampeonatoEntity edicao, ClubeEntity campeao, ClubeEntity vice) {
+        edicao.setCampeao(campeao);
+        edicao.setVice(vice);
+        edicao.setEmAndamento(false);
+        edicaoRepository.save(edicao);
+        premiacaoService.premiar(edicao.getCampeonato(), campeao, vice);
     }
 
     private boolean isUltimaRodada(RodadaEntity rodada, EdicaoCampeonatoEntity edicao) {
