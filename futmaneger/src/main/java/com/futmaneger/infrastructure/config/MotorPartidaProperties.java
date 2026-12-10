@@ -1,5 +1,6 @@
 package com.futmaneger.infrastructure.config;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,17 @@ public class MotorPartidaProperties {
     private double bonusIdentificacaoEmCasa = 1;
     private double minimoGolsEsperados = 0.2;
     private double maximoGolsEsperados = 4.0;
+
+    @PostConstruct
+    void validar() {
+        if (golsBasePorTime <= 0 || sensibilidadeForca < 0 || bonusMando < 0
+                || bonusDiferenciado < 0 || bonusIdentificacao < 0 || bonusIdentificacaoEmCasa < 0) {
+            throw new IllegalStateException("futmaneger.motor: valores devem ser positivos (gols-base-por-time > 0) e bônus não negativos");
+        }
+        if (minimoGolsEsperados <= 0 || minimoGolsEsperados > maximoGolsEsperados) {
+            throw new IllegalStateException("futmaneger.motor: minimo-gols-esperados deve ser > 0 e <= maximo-gols-esperados");
+        }
+    }
 
     public double getGolsBasePorTime() { return golsBasePorTime; }
     public void setGolsBasePorTime(double v) { this.golsBasePorTime = v; }

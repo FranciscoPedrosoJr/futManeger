@@ -50,6 +50,16 @@ public class MotorPartidaService {
         return poisson(golsEsperados(ataque, defesa, ataqueEmCasa));
     }
 
+    /**
+     * Decide quem vence um empate que precisa de vencedor. A chance do mandante é proporcional
+     * aos gols esperados de cada lado, então força e mando contam.
+     */
+    public boolean mandanteVenceDesempate(TimePartida mandante, TimePartida visitante) {
+        double casa = golsEsperados(mandante, visitante, true);
+        double fora = golsEsperados(visitante, mandante, false);
+        return random.nextDouble() < casa / (casa + fora);
+    }
+
     /** Gols esperados do time {@code ataque} contra {@code defesa}. */
     public double golsEsperados(TimePartida ataque, TimePartida defesa, boolean ataqueEmCasa) {
         double forcaAtaque = forcaAtaque(ataque, ataqueEmCasa);

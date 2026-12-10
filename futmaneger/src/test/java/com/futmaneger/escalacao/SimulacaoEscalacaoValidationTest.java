@@ -42,7 +42,9 @@ class SimulacaoEscalacaoValidationTest {
                 jogadorRepository, new EscalacaoValidator(),
                 new DisponibilidadeEscalacaoService());
         SimulacaoUseCase useCase = new SimulacaoUseCase(
-                clubeRepository, escalacaoRepository, partidaRepository, escalacaoPartidaService);
+                clubeRepository, escalacaoRepository, partidaRepository, escalacaoPartidaService,
+                new com.futmaneger.application.usecase.simulacao.MotorPartidaService(
+                        new com.futmaneger.infrastructure.config.MotorPartidaProperties()));
 
         ClubeEntity mandante = clube(1L, "Mandante");
         ClubeEntity visitante = clube(2L, "Visitante");
@@ -73,7 +75,9 @@ class SimulacaoEscalacaoValidationTest {
                 jogadorRepository, new EscalacaoValidator(),
                 new DisponibilidadeEscalacaoService());
         SimulacaoUseCase useCase = new SimulacaoUseCase(
-                clubeRepository, escalacaoRepository, partidaRepository, escalacaoPartidaService);
+                clubeRepository, escalacaoRepository, partidaRepository, escalacaoPartidaService,
+                new com.futmaneger.application.usecase.simulacao.MotorPartidaService(
+                        new com.futmaneger.infrastructure.config.MotorPartidaProperties()));
 
         ClubeEntity mandante = clube(1L, "Mandante");
         ClubeEntity visitante = clube(2L, "Visitante");

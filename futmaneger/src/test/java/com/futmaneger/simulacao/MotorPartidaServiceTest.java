@@ -121,6 +121,27 @@ class MotorPartidaServiceTest {
     }
 
     @Test
+    void desempateFavorecePrimeiroOMelhorTimeEMandante() {
+        TimePartida forte = time(80, "4-4-2"), fraco = time(70, "4-4-2");
+        int mandanteForte = 0, mandanteFraco = 0;
+        for (int i = 0; i < PARTIDAS; i++) {
+            if (motor.mandanteVenceDesempate(forte, fraco)) mandanteForte++;
+            if (motor.mandanteVenceDesempate(fraco, forte)) mandanteFraco++;
+        }
+        assertThat(mandanteForte).isGreaterThan(mandanteFraco);
+        assertThat(mandanteFraco).isGreaterThan(PARTIDAS / 10);
+        assertThat(mandanteForte).isLessThan(PARTIDAS * 9 / 10);
+    }
+
+    @Test
+    void propriedadesInvalidasSaoRejeitadas() {
+        MotorPartidaProperties props = new MotorPartidaProperties();
+        props.setGolsBasePorTime(0);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> org.springframework.test.util.ReflectionTestUtils.invokeMethod(props, "validar"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void desempenhosRespeitamPlacarENotasFicamNaEscala() {
         TimePartida a = time(70, "4-4-2"), b = time(70, "4-3-3");
         List<JogadorPartidaResponseDTO> lista = motor.gerarDesempenhos(a, b, 2, 1);

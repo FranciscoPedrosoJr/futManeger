@@ -150,14 +150,10 @@ public class SimularRodadaUseCase {
         int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         if (Boolean.TRUE.equals(edicao.getMataMataIniciado()) && golsMandante == golsVisitante) {
-            if (new Random().nextBoolean()) {
-                golsMandante += 1 + new Random().nextInt(2);
+            if (motor.mandanteVenceDesempate(time(escalacaoMandante), time(escalacaoVisitante))) {
+                golsMandante++;
             } else {
-                golsVisitante += 1 + new Random().nextInt(2);
-            }
-            if (golsMandante == golsVisitante) {
-                if (new Random().nextBoolean()) golsMandante++;
-                else golsVisitante++;
+                golsVisitante++;
             }
         }
 
