@@ -7,13 +7,12 @@ import static org.mockito.Mockito.when;
 
 import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
-import com.futmaneger.application.usecase.financeiro.MovimentacaoFinanceiraService;
+import com.futmaneger.application.usecase.transferencias.TransferenciaJogadorService;
 import com.futmaneger.application.usecase.transferencias.VenderJogadorUseCase;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
-import com.futmaneger.infrastructure.persistence.jpa.HistoricoTransferenciaRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,12 +30,8 @@ class TransferenciaOwnershipTest {
 
     @Mock
     private ClubeJpaRepository clubeRepository;
-
     @Mock
-    private HistoricoTransferenciaRepository historicoRepository;
-
-    @Mock
-    private MovimentacaoFinanceiraService movimentacaoFinanceira;
+    private TransferenciaJogadorService transferenciaService;
 
     private VenderJogadorUseCase useCase;
 
@@ -46,8 +41,7 @@ class TransferenciaOwnershipTest {
                 clubeDoUsuarioService,
                 jogadorRepository,
                 clubeRepository,
-                historicoRepository,
-                movimentacaoFinanceira
+                transferenciaService
         );
     }
 
@@ -64,7 +58,7 @@ class TransferenciaOwnershipTest {
                 .isInstanceOf(AcessoNegadoException.class)
                 .hasMessageContaining("clube autenticado");
 
-        verifyNoInteractions(clubeRepository, historicoRepository, movimentacaoFinanceira);
+        verifyNoInteractions(clubeRepository, transferenciaService);
     }
 
     private ClubeEntity clube(Long id, String nome) {
