@@ -4,6 +4,7 @@ import com.futmaneger.application.dto.VendaJogadorResponseDTO;
 import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
+import com.futmaneger.application.exception.SaldoInsuficienteException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.repository.JogadorRepository;
@@ -13,7 +14,6 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VenderJogadorUseCase {
@@ -34,7 +34,6 @@ public class VenderJogadorUseCase {
         this.transferenciaService = transferenciaService;
     }
 
-    @Transactional
     public VendaJogadorResponseDTO executar(Long jogadorId) {
 
         Jogador jogador = jogadorRepository.findById(jogadorId)
@@ -61,24 +60,31 @@ public class VenderJogadorUseCase {
             throw new DadosInvalidosException("Nenhum clube elegível para comprar este jogador");
         }
 
-        ClubeEntity clubeComprador = clubesPossiveis.stream()
-                .max(Comparator.comparing(c -> necessidade(jogador, c)))
-                .orElseThrow();
+        List<ClubeEntity> candidatos = clubesPossiveis.stream()
+                .sorted(Comparator.comparing((ClubeEntity c) -> necessidade(jogador, c)).reversed())
+                .toList();
 
         String motivo = "Jogador se enquadra no perfil do clube";
 
-        transferenciaService.transferir(jogador.getId(), clubeComprador.getId(), clubeAutenticado.getId());
-
-        return new VendaJogadorResponseDTO(
-                jogador.getId(),
-                jogador.getNome(),
-                clubeVendedor.getNome(),
-                clubeComprador.getNome(),
-                precoJogador,
-                motivo
-        );
+        // Os saldos acima foram lidos sem lock. Se algum candidato perder o saldo antes da
+        // transferência, ela é desfeita por completo e tentamos o próximo clube.
+        for (ClubeEntity clubeComprador : candidatos) {
+            try {
+                transferenciaService.transferir(jogador.getId(), clubeComprador.getId(), clubeAutenticado.getId());
+            } catch (SaldoInsuficienteException e) {
+                continue;
+            }
+            return new VendaJogadorResponseDTO(
+                    jogador.getId(),
+                    jogador.getNome(),
+                    clubeVendedor.getNome(),
+                    clubeComprador.getNome(),
+                    precoJogador,
+                    motivo
+            );
+        }
+        throw new DadosInvalidosException("Nenhum clube elegível para comprar este jogador");
     }
-
     private BigDecimal calcularPreco(Jogador jogador) {
         BigDecimal valorDeMercado = jogador.getValorMercado();
         return valorDeMercado;

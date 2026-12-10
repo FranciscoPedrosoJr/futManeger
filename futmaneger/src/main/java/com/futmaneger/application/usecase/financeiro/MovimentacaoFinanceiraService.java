@@ -1,6 +1,7 @@
 package com.futmaneger.application.usecase.financeiro;
 
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.exception.SaldoInsuficienteException;
 import com.futmaneger.infrastructure.persistence.entity.CategoriaTransacao;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.TemporadaEntity;
@@ -43,7 +44,7 @@ public class MovimentacaoFinanceiraService {
 
         BigDecimal saldoAtual = clube.getSaldo() == null ? BigDecimal.ZERO : clube.getSaldo();
         if (saldoAtual.compareTo(valor) < 0) {
-            throw new DadosInvalidosException(
+            throw new SaldoInsuficienteException(
                     "Saldo insuficiente no clube " + clube.getNome() + " para debitar " + valor);
         }
 
