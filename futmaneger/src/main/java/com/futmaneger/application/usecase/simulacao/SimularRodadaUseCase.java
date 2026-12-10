@@ -150,10 +150,16 @@ public class SimularRodadaUseCase {
         int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         if (Boolean.TRUE.equals(edicao.getMataMataIniciado()) && golsMandante == golsVisitante) {
-            if (motor.mandanteVenceDesempate(time(escalacaoMandante), time(escalacaoVisitante))) {
-                golsMandante++;
-            } else {
-                golsVisitante++;
+            int[] prorrogacao = motor.sortearProrrogacao(time(escalacaoMandante), time(escalacaoVisitante));
+            golsMandante += prorrogacao[0];
+            golsVisitante += prorrogacao[1];
+            if (golsMandante == golsVisitante) {
+                // Ainda empatado após a prorrogação: um gol decisivo define o vencedor.
+                if (motor.mandanteVenceDesempate(time(escalacaoMandante), time(escalacaoVisitante))) {
+                    golsMandante++;
+                } else {
+                    golsVisitante++;
+                }
             }
         }
 
@@ -269,7 +275,8 @@ public class SimularRodadaUseCase {
         partida.setGolsMandante(golsMandante);
         partida.setGolsVisitante(golsVisitante);
 
-        confrontoMataMataService.definirPenaltisSeNecessario(partida);
+        confrontoMataMataService.definirPenaltisSeNecessario(partida,
+                () -> motor.sortearPenaltis(time(escalacaoMandante), time(escalacaoVisitante)));
 
         partida.setFinalizada(true);
         registrarDataRealizacao(partida, dataRealizacao);

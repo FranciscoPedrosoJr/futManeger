@@ -32,6 +32,10 @@ public class MotorPartidaService {
     private static final Pesos PESOS_433 = new Pesos(0.70, 0.30, 0.50, 0.30, 0.20, 1.03, 0.97);
     private static final Pesos PESOS_352 = new Pesos(0.50, 0.50, 0.40, 0.25, 0.35, 1.00, 0.98);
 
+    /** A força dos jogadores vai de 0 a 99. Com bônus, o teto fica em 100 para não distorcer a escala. */
+    private static final double FORCA_MAXIMA = 100;
+    private static final int CHUTES_POR_SERIE = 5;
+
     private final MotorPartidaProperties props;
     private final RandomGenerator random;
 
@@ -58,6 +62,54 @@ public class MotorPartidaService {
         double casa = golsEsperados(mandante, visitante, true);
         double fora = golsEsperados(visitante, mandante, false);
         return random.nextDouble() < casa / (casa + fora);
+    }
+
+    /** Gols de cada lado em uma prorrogação de 30 minutos: [mandante, visitante]. */
+    public int[] sortearProrrogacao(TimePartida mandante, TimePartida visitante) {
+        return new int[]{
+                poisson(golsEsperados(mandante, visitante, true) / 3),
+                poisson(golsEsperados(visitante, mandante, false) / 3)
+        };
+    }
+
+    /**
+     * Disputa de pênaltis em campo neutro: [time A, time B], nunca empatada. Cinco cobranças por
+     * time, com encerramento antecipado quando um lado não alcança mais o outro, e depois cobranças
+     * alternadas até haver diferença. A chance de converter depende dos jogadores de linha contra
+     * o goleiro adversário e fica entre 60% e 90%.
+     */
+    public int[] sortearPenaltis(TimePartida timeA, TimePartida timeB) {
+        double chanceA = chancePenalti(timeA, timeB);
+        double chanceB = chancePenalti(timeB, timeA);
+        int a = 0;
+        int b = 0;
+        for (int rodada = 1; rodada <= CHUTES_POR_SERIE; rodada++) {
+            if (random.nextDouble() < chanceA) a++;
+            int restantesA = CHUTES_POR_SERIE - rodada;
+            int restantesB = CHUTES_POR_SERIE - rodada + 1;
+            if (a > b + restantesB || b > a + restantesA) break;
+            if (random.nextDouble() < chanceB) b++;
+            if (a > b + restantesA || b > a + restantesA) break;
+        }
+        while (a == b) {
+            if (random.nextDouble() < chanceA) a++;
+            if (random.nextDouble() < chanceB) b++;
+        }
+        return new int[]{a, b};
+    }
+
+    private double chancePenalti(TimePartida cobrador, TimePartida adversario) {
+        double soma = 0;
+        int quantidade = 0;
+        for (Jogador jogador : cobrador.titulares()) {
+            if (setor(jogador) != Setor.GOLEIRO) {
+                soma += forcaEfetiva(jogador, false);
+                quantidade++;
+            }
+        }
+        double linha = quantidade == 0 ? media(cobrador, false, Setor.MEIO_CAMPO) : soma / quantidade;
+        double goleiro = media(adversario, false, Setor.GOLEIRO);
+        return Math.max(0.6, Math.min(0.9, 0.75 + 0.003 * (linha - goleiro)));
     }
 
     /** Gols esperados do time {@code ataque} contra {@code defesa}. */
@@ -106,8 +158,9 @@ public class MotorPartidaService {
         for (int i = 0; i < forcas.length; i++) {
             Jogador jogador = titulares.get(i);
             Setor setor = setor(jogador);
-            int amarelo = random.nextDouble() < chanceAmarelo(setor) * pressao ? 1 : 0;
+            // Expulsão direta substitui o amarelo, evitando os dois cartões no mesmo jogador.
             int vermelho = random.nextDouble() < chanceVermelho(setor) * pressao ? 1 : 0;
+            int amarelo = vermelho == 0 && random.nextDouble() < chanceAmarelo(setor) * pressao ? 1 : 0;
             double nota = 6.0
                     + (random.nextDouble() - 0.5) * 2.4
                     + gols[i] * 1.2
@@ -167,7 +220,7 @@ public class MotorPartidaService {
         if (jogador.isIdentificacaoComClube()) {
             forca += props.getBonusIdentificacao() + (emCasa ? props.getBonusIdentificacaoEmCasa() : 0);
         }
-        return forca;
+        return Math.min(forca, FORCA_MAXIMA);
     }
 
     private Pesos pesos(String formacao) {

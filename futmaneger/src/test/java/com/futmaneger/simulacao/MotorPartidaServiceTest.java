@@ -134,6 +134,75 @@ class MotorPartidaServiceTest {
     }
 
     @Test
+    void calibracaoNaEscalaRealDeForca() {
+        // Escala real de força: 0 a 99. Diferença de 10 pontos entre as médias dos times.
+        TimePartida forte = time(70, "4-4-2"), fraco = time(60, "4-4-2");
+        double vitoriaDez = taxaVitoriaDoMandante(forte, fraco);
+        assertThat(vitoriaDez).isBetween(0.55, 0.80);
+
+        // Diferença de 25 pontos: favorito domina, mas não vence sempre.
+        double vitoriaVinteCinco = taxaVitoriaDoMandante(time(85, "4-4-2"), time(60, "4-4-2"));
+        assertThat(vitoriaVinteCinco).isBetween(0.80, 0.98);
+        assertThat(vitoriaVinteCinco).isGreaterThan(vitoriaDez);
+    }
+
+    @Test
+    void bonusDeTodosOsJogadoresComTracosFicaLimitado() {
+        // Elenco inteiro diferenciado e identificado contra elenco médio: vantagem relevante, sem anular a partida.
+        TimePartida tracos = new TimePartida(time(70, "4-4-2").titulares().stream()
+                .map(j -> new Jogador(j.getNome(), j.getPosicao(), j.getForca(), true, true, null)).toList(), "4-4-2");
+        double vitorias = taxaVitoriaDoMandante(tracos, time(70, "4-4-2"));
+        assertThat(vitorias).isBetween(0.5, 0.85);
+    }
+
+    private double taxaVitoriaDoMandante(TimePartida mandante, TimePartida visitante) {
+        int vitorias = 0;
+        for (int i = 0; i < PARTIDAS; i++) {
+            if (motor.sortearGols(mandante, visitante, true) > motor.sortearGols(visitante, mandante, false)) vitorias++;
+        }
+        return (double) vitorias / PARTIDAS;
+    }
+
+    @Test
+    void penaltisNuncaEmpatamEFavorecemLevementeOMelhorTime() {
+        TimePartida forte = time(85, "4-4-2"), fraco = time(60, "4-4-2");
+        int vitoriasForte = 0;
+        for (int i = 0; i < PARTIDAS; i++) {
+            int[] placar = motor.sortearPenaltis(forte, fraco);
+            assertThat(placar[0]).isNotEqualTo(placar[1]);
+            assertThat(placar[0]).isNotNegative();
+            assertThat(placar[1]).isNotNegative();
+            if (placar[0] > placar[1]) vitoriasForte++;
+        }
+        double taxa = (double) vitoriasForte / PARTIDAS;
+        assertThat(taxa).isBetween(0.52, 0.80);
+    }
+
+    @Test
+    void prorrogacaoGeraPoucosGolsEPodeTerGols() {
+        TimePartida a = time(70, "4-4-2"), b = time(70, "4-4-2");
+        long total = 0;
+        int comGols = 0;
+        for (int i = 0; i < PARTIDAS; i++) {
+            int[] p = motor.sortearProrrogacao(a, b);
+            total += p[0] + p[1];
+            if (p[0] + p[1] > 0) comGols++;
+        }
+        double media = (double) total / PARTIDAS;
+        assertThat(media).isBetween(0.6, 1.2);
+        assertThat(comGols).isBetween(PARTIDAS / 3, PARTIDAS * 3 / 4);
+    }
+
+    @Test
+    void jogadorNaoRecebeAmareloEVermelhoJuntos() {
+        TimePartida a = time(70, "4-4-2"), b = time(70, "4-4-2");
+        for (int i = 0; i < 2000; i++) {
+            assertThat(motor.gerarDesempenhos(a, b, 1, 1))
+                    .noneMatch(j -> j.cartoesAmarelos() > 0 && j.cartoesVermelhos() > 0);
+        }
+    }
+
+    @Test
     void propriedadesInvalidasSaoRejeitadas() {
         MotorPartidaProperties props = new MotorPartidaProperties();
         props.setGolsBasePorTime(0);

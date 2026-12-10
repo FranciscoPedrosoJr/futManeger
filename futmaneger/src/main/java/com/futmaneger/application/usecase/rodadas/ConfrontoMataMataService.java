@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 
 /**
@@ -57,6 +58,14 @@ public class ConfrontoMataMataService {
      * Penaltis so ocorrem no jogo decisivo e quando o agregado termina empatado.
      */
     public void definirPenaltisSeNecessario(PartidaMataMataEntity partida) {
+        definirPenaltisSeNecessario(partida, this::sortearPenaltisAleatorios);
+    }
+
+    /**
+     * Igual a {@link #definirPenaltisSeNecessario(PartidaMataMataEntity)}, mas o placar da disputa vem de
+     * {@code sorteio}, que devolve [penaltis do clube A, penaltis do clube B] e só é chamado se houver disputa.
+     */
+    public void definirPenaltisSeNecessario(PartidaMataMataEntity partida, Supplier<int[]> sorteio) {
         partida.setFoiParaPenaltis(false);
         partida.setGolsPenaltisA(0);
         partida.setGolsPenaltisB(0);
@@ -75,15 +84,23 @@ public class ConfrontoMataMataService {
         if (agregado[0] != agregado[1]) {
             return;
         }
+        int[] penaltis = sorteio.get();
+        if (penaltis[0] == penaltis[1]) {
+            throw new IllegalStateException("Disputa de penaltis nao pode terminar empatada");
+        }
+        partida.setFoiParaPenaltis(true);
+        partida.setGolsPenaltisA(penaltis[0]);
+        partida.setGolsPenaltisB(penaltis[1]);
+    }
+
+    private int[] sortearPenaltisAleatorios() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int penaltisA = 3 + random.nextInt(3);
         int penaltisB;
         do {
             penaltisB = 3 + random.nextInt(3);
         } while (penaltisB == penaltisA);
-        partida.setFoiParaPenaltis(true);
-        partida.setGolsPenaltisA(penaltisA);
-        partida.setGolsPenaltisB(penaltisB);
+        return new int[]{penaltisA, penaltisB};
     }
 
     /** Resolve o vencedor de um confronto ja finalizado pelo agregado e, se empatado, pelos penaltis. */
