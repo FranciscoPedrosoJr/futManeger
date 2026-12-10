@@ -117,6 +117,32 @@ class ConfrontoMataMataServiceTest {
         assertThat(resultado.perdedor()).isNotSameAs(esperado);
     }
 
+    @Test
+    void usaOPlacarDeSorteioInformadoSoQuandoHaDisputa() {
+        PartidaMataMataEntity unico = partida(1, a, b, false);
+        confronto(unico);
+        finalizar(unico, 1, 1);
+        service.definirPenaltisSeNecessario(unico, () -> new int[]{5, 4});
+        assertThat(unico.isFoiParaPenaltis()).isTrue();
+        assertThat(unico.getGolsPenaltisA()).isEqualTo(5);
+        assertThat(unico.getGolsPenaltisB()).isEqualTo(4);
+
+        PartidaMataMataEntity semEmpate = partida(3, a, b, false);
+        confronto(semEmpate);
+        finalizar(semEmpate, 2, 0);
+        service.definirPenaltisSeNecessario(semEmpate, () -> { throw new AssertionError("nao deveria sortear"); });
+        assertThat(semEmpate.isFoiParaPenaltis()).isFalse();
+    }
+
+    @Test
+    void rejeitaSorteioDePenaltisEmpatado() {
+        PartidaMataMataEntity unico = partida(1, a, b, false);
+        confronto(unico);
+        finalizar(unico, 1, 1);
+        assertThatThrownBy(() -> service.definirPenaltisSeNecessario(unico, () -> new int[]{4, 4}))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     @RepeatedTest(10)
     void jogoUnicoEmpatadoDecidePorPenaltis() {
         PartidaMataMataEntity unico = partida(1, a, b, false);

@@ -3,6 +3,7 @@ package com.futmaneger.application.usecase.simulacao;
 import com.futmaneger.application.dto.SimulacaoRequestDTO;
 import com.futmaneger.application.dto.SimulacaoResponseDTO;
 import com.futmaneger.application.usecase.escalacao.EscalacaoPartidaService;
+import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.EscalacaoEntity;
 import com.futmaneger.infrastructure.persistence.entity.EscalacaoJogadorEntity;
@@ -12,7 +13,6 @@ import com.futmaneger.infrastructure.persistence.jpa.EscalacaoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.PartidaRepository;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,16 +23,19 @@ public class SimulacaoUseCase {
     private final EscalacaoRepository escalacaoRepository;
     private final PartidaRepository partidaRepository;
     private final EscalacaoPartidaService escalacaoPartidaService;
+    private final MotorPartidaService motor;
 
     public SimulacaoUseCase(
             ClubeJpaRepository clubeRepository,
             EscalacaoRepository escalacaoRepository,
             PartidaRepository partidaRepository,
-            EscalacaoPartidaService escalacaoPartidaService) {
+            EscalacaoPartidaService escalacaoPartidaService,
+            MotorPartidaService motor) {
         this.clubeRepository = clubeRepository;
         this.escalacaoRepository = escalacaoRepository;
         this.partidaRepository = partidaRepository;
         this.escalacaoPartidaService = escalacaoPartidaService;
+        this.motor = motor;
     }
 
     @Transactional
@@ -44,8 +47,8 @@ public class SimulacaoUseCase {
                 request.escalacaoMandanteId(), mandante);
         EscalacaoEntity escalacaoVisitante = buscarOuGerarEscalacaoVisitante(visitante);
 
-        int golsMandante = calcularGols(escalacaoMandante, escalacaoVisitante);
-        int golsVisitante = calcularGols(escalacaoVisitante, escalacaoMandante);
+        int golsMandante = motor.sortearGols(time(escalacaoMandante), time(escalacaoVisitante), true);
+        int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
         PartidaEntity.Resultado resultado = determinarResultado(golsMandante, golsVisitante);
 
         salvarPartida(mandante, visitante, golsMandante, golsVisitante, resultado);
@@ -81,22 +84,12 @@ public class SimulacaoUseCase {
         return escalacaoRepository.save(escalacaoPartidaService.gerarAutomatica(visitante));
     }
 
-    private double calcularMedia(EscalacaoEntity escalacao) {
-        return escalacao.getJogadores().stream()
+    private MotorPartidaService.TimePartida time(EscalacaoEntity escalacao) {
+        List<Jogador> titulares = escalacao.getJogadores().stream()
                 .filter(j -> j.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
-                .mapToInt(j -> j.getJogador().getForca())
-                .average()
-                .orElse(0);
-    }
-
-    private int calcularGols(EscalacaoEntity ataque, EscalacaoEntity defesa) {
-        double mediaAtaque = calcularMedia(ataque);
-        double mediaDefesa = calcularMedia(defesa);
-        double diff = mediaAtaque - mediaDefesa;
-
-        if (diff > 10) return new Random().nextInt(3, 6); // goleada
-        if (diff > 5) return new Random().nextInt(2, 4);
-        return new Random().nextInt(0, 2); // equilibrado
+                .map(EscalacaoJogadorEntity::getJogador)
+                .toList();
+        return new MotorPartidaService.TimePartida(titulares, escalacao.getFormacao());
     }
 
     private PartidaEntity.Resultado determinarResultado(int golsMandante, int golsVisitante) {
