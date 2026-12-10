@@ -211,6 +211,14 @@ class CalendarioTemporadaIntegrationTest {
         assertThat(comErro.status()).isEqualTo("ERRO");
         assertThat(comErro.mensagemErro()).isNotBlank();
 
+        EscalacaoEntity legada = cadastrarEscalacaoLegada(usuario);
+        assertThatThrownBy(() -> simularPartidaDoUsuario.executar(temporadaId, eventoDoUsuario))
+                .as("Escalação persistida antes das novas regras também deve ser recusada")
+                .isInstanceOf(DadosInvalidosException.class)
+                .hasMessageContaining("inválida ou desatualizada")
+                .hasMessageContaining("exatamente 11 titulares");
+        escalacaoRepository.delete(legada);
+
         cadastrarEscalacao(usuario);
 
         int iteracoes = 0;
@@ -522,12 +530,30 @@ class CalendarioTemporadaIntegrationTest {
     }
 
     private void criarElenco(ClubeEntity clube) {
-        String[] posicoes = {"GOLEIRO", "ZAGUEIRO", "MEIO_CAMPO", "ATACANTE"};
+        String[] posicoes = {
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE",
+                "GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE"
+        };
         for (int i = 0; i < posicoes.length; i++) {
             Jogador jogador = new Jogador(posicoes[i] + "-" + clube.getId(), posicoes[i], 60 + i, false, false, clube);
             jogador.setValorMercado(new java.math.BigDecimal("1000000"));
             jogadorRepository.save(jogador);
         }
+    }
+
+    private EscalacaoEntity cadastrarEscalacaoLegada(ClubeEntity clube) {
+        EscalacaoEntity escalacao = new EscalacaoEntity();
+        escalacao.setClube(clube);
+        escalacao.setDataHora(java.time.LocalDateTime.now());
+        escalacao.setFormacao("4-4-2");
+
+        EscalacaoJogadorEntity item = new EscalacaoJogadorEntity();
+        item.setEscalacao(escalacao);
+        item.setJogador(jogadorRepository.findByClube(clube).get(0));
+        item.setTipo(EscalacaoJogadorEntity.TipoJogador.TITULAR);
+        escalacao.getJogadores().add(item);
+        return escalacaoRepository.save(escalacao);
     }
 
     private void cadastrarEscalacao(ClubeEntity clube) {
@@ -536,11 +562,16 @@ class CalendarioTemporadaIntegrationTest {
         escalacao.setDataHora(java.time.LocalDateTime.now());
         escalacao.setFormacao("4-4-2");
 
-        for (Jogador jogador : jogadorRepository.findByClube(clube)) {
+        List<Jogador> jogadores = jogadorRepository.findByClube(clube).stream()
+                .sorted(java.util.Comparator.comparing(Jogador::getId))
+                .toList();
+        for (int i = 0; i < jogadores.size(); i++) {
             EscalacaoJogadorEntity item = new EscalacaoJogadorEntity();
             item.setEscalacao(escalacao);
-            item.setJogador(jogador);
-            item.setTipo(EscalacaoJogadorEntity.TipoJogador.TITULAR);
+            item.setJogador(jogadores.get(i));
+            item.setTipo(i < 11
+                    ? EscalacaoJogadorEntity.TipoJogador.TITULAR
+                    : EscalacaoJogadorEntity.TipoJogador.RESERVA);
             escalacao.getJogadores().add(item);
         }
         escalacaoRepository.save(escalacao);

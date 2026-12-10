@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
+import com.futmaneger.application.usecase.escalacao.DisponibilidadeEscalacaoService;
 import com.futmaneger.application.usecase.escalacao.EscalacaoUseCase;
+import com.futmaneger.application.usecase.escalacao.EscalacaoValidator;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.jpa.EscalacaoJogadorRepository;
@@ -46,7 +48,9 @@ class EscalacaoOwnershipTest {
                 clubeDoUsuarioService,
                 jogadorRepository,
                 escalacaoRepository,
-                escalacaoJogadorRepository
+                escalacaoJogadorRepository,
+                new EscalacaoValidator(),
+                new DisponibilidadeEscalacaoService()
         );
     }
 
@@ -54,11 +58,24 @@ class EscalacaoOwnershipTest {
     void recusaJogadorDeClubeAdversario() {
         ClubeEntity clubeAutenticado = clube(1L, "Clube autenticado");
         ClubeEntity adversario = clube(2L, "Adversário");
-        Jogador jogadorAdversario = mock(Jogador.class);
-        when(jogadorAdversario.getClube()).thenReturn(adversario);
         when(clubeDoUsuarioService.obterClubeObrigatorio()).thenReturn(clubeAutenticado);
-        when(jogadorRepository.findAllById(List.of(20L))).thenReturn(List.of(jogadorAdversario));
-        EscalacaoRequestDTO request = new EscalacaoRequestDTO(List.of(20L), List.of(), "4-3-3");
+        List<Long> ids = java.util.stream.LongStream.rangeClosed(20, 36).boxed().toList();
+        String[] posicoes = {
+                "GOLEIRO", "ZAGUEIRO", "ZAGUEIRO", "ZAGUEIRO", "LATERAL",
+                "MEIO_CAMPO", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE", "ATACANTE", "ATACANTE",
+                "GOLEIRO", "ZAGUEIRO", "LATERAL", "MEIO_CAMPO", "MEIO_CAMPO", "ATACANTE"
+        };
+        List<Jogador> jogadores = new java.util.ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            Jogador jogador = mock(Jogador.class);
+            when(jogador.getId()).thenReturn(ids.get(i));
+            org.mockito.Mockito.lenient().when(jogador.getPosicao()).thenReturn(posicoes[i]);
+            org.mockito.Mockito.lenient().when(jogador.getClube())
+                    .thenReturn(i == 0 ? adversario : clubeAutenticado);
+            jogadores.add(jogador);
+        }
+        when(jogadorRepository.findAllById(ids)).thenReturn(jogadores);
+        EscalacaoRequestDTO request = new EscalacaoRequestDTO(ids.subList(0, 11), ids.subList(11, 17), "4-3-3");
 
         assertThatThrownBy(() -> useCase.escalar(request))
                 .isInstanceOf(AcessoNegadoException.class)

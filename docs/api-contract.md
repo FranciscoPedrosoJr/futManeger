@@ -181,13 +181,20 @@ em testes ou ambientes isolados.
 
 - `POST /cadastrar/jogadores` — cadastra jogadores em lote (**ADMIN**).
   - Request: `{ "jogadores": [ { "nome": string, "posicao": string, "forca": number, "diferenciado": boolean, "identificacaoComClube": boolean, "clubeId": number } ] }`
-  - `posicao` é texto livre (ex.: "GOLEIRO", "ZAGUEIRO", "MEIO_CAMPO", "ATACANTE").
+  - `posicao` aceita somente `GOLEIRO`, `ZAGUEIRO`, `LATERAL`, `MEIO_CAMPO` ou `ATACANTE`.
+    O backend ignora espaços nas extremidades, aceita diferenças entre maiúsculas/minúsculas e persiste
+    o valor canônico em maiúsculas. Outros valores retornam 400.
+  - Jogadores já cadastrados com outra grafia são padronizados na inicialização da aplicação
+    (ex.: `meia` e `Meio-Campo` viram `MEIO_CAMPO`). Valores ambíguos, como `VOLANTE` ou `PONTA`, não são
+    alterados, aparecem em `elenco.posicoesDesconhecidas` e precisam ser corrigidos via `PUT /editar/jogador/{id}`.
   - O `valorMercado` é calculado automaticamente a partir da força.
   - Response (201): lista de `JogadorResponseDTO`.
 - `PUT /editar/jogador/{id}` — edita jogador (**ADMIN**).
   - Request: `{ "nome": string, "posicao": string, "forca": number, "diferenciado": boolean, "identificacaoComClube": boolean, "valorMercado": number, "clubeId": number }`
+  - Quando informado, `posicao` segue o mesmo vocabulário canônico do cadastro; valores inválidos retornam 400.
 - `POST /buscar/jogadores` — busca filtrada.
   - Request: `{ "nome": string, "forca": number, "posicao": string }` (campos opcionais)
+  - O filtro de `posicao` ignora diferenças de maiúsculas/minúsculas e espaços nas extremidades.
 - `GET /buscar/clube/{clubeId}/jogadores` — elenco de um clube.
 - `DELETE /excluir/jogador/{jogadorId}` — exclui jogador (**ADMIN**).
 
@@ -461,14 +468,114 @@ Consultas de apoio:
 ---
 
 ## 10. Escalação
+Mudanças recentes (issue #78): o backend agora valida a escalação por completo. O front deve enviar a
+formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 
-- `POST /escalacao` — define a escalação do clube vinculado ao JWT.
+- `POST /escalacao` — define a escalação do clube vinculado ao JWT. (`POST /escalacao/teste` segue as mesmas regras.)
   - Request: `{ "titulares": number[], "reservas": number[], "formacao": string }`
   - Response: `{ nomeClube, formacao, titulares: [ { nome, posicao } ], reservas: [ { nome, posicao } ] }`
-  - O backend rejeita com 403 qualquer jogador que não pertença ao clube autenticado.
-  - IDs inexistentes retornam 404. Jogadores duplicados ou IDs inválidos retornam 400.
   - Não envie `clubeId`; o backend sempre usa o vínculo atual do técnico.
+  - Regras:
+    - `titulares`: exatamente 11 IDs. `reservas`: exatamente 6 IDs.
+    - Nenhum jogador repetido, nem dentro da lista nem entre titulares e reservas.
+    - Todos os jogadores precisam pertencer ao clube autenticado.
+    - `formacao`: `"4-4-2"`, `"4-3-3"` ou `"3-5-2"` (obrigatório; espaços nas extremidades são ignorados).
+    - Os 11 titulares devem bater exatamente com a formação. Setores por posição:
 
+      | Setor | Valores de `posicao` |
+      |---|---|
+      | Goleiro | `GOLEIRO` |
+      | Defensor | `ZAGUEIRO`, `LATERAL` |
+      | Meio-campo | `MEIO_CAMPO` |
+      | Atacante | `ATACANTE` |
+
+      | Formação | Goleiro | Defensores | Meio-campo | Atacantes |
+      |---|---|---|---|---|
+      | `4-4-2` | 1 | 4 | 4 | 2 |
+      | `4-3-3` | 1 | 4 | 3 | 3 |
+      | `3-5-2` | 1 | 3 | 5 | 2 |
+
+    - Os reservas podem ser de qualquer posição.
+    - Titular com posição fora da tabela acima é rejeitado.
+    - Antes de cada partida, o backend valida novamente a escalação persistida. Uma venda, desvinculação,
+      mudança de posição ou escalação legada que deixe as regras inválidas torna a escalação inválida.
+      Nas partidas do usuário (que exigem escalação cadastrada) a partida é recusada com 400 e o técnico
+      precisa cadastrar uma nova escalação. Nas demais partidas, a escalação inválida é substituída por
+      uma escalação automática, para que a temporada não pare por causa de outro clube.
+    - Escalações automáticas usam `formacaoRecomendada`, podendo escolher `4-4-2`, `4-3-3` ou `3-5-2`.
+      Se o elenco não permitir nenhuma formação, os titulares que faltam em um setor são completados
+      pelos melhores jogadores restantes. Clubes com menos de 11 jogadores não conseguem jogar:
+      a partida é recusada com 400 e a mensagem orienta a buscar reforços.
+  - Erros:
+    - 400: quantidade errada, formação inválida ou ausente, jogador repetido, ID nulo, falta de goleiro,
+      composição que não bate com a formação, posição não reconhecida. O texto vem em `detail`
+      (ex.: `A formação 4-3-3 exige 3 titular(es) no setor MEIO_CAMPO, mas foram enviados 4`).
+    - 403: jogador de outro clube.
+    - 404: ID de jogador inexistente.
+
+- `GET /escalacao/disponibilidade` — informa se o elenco do clube do JWT consegue montar alguma formação.
+  Serve para o front decidir entre escalar, trocar a formação ou ir ao mercado.
+  - Response:
+    ```json
+    {
+      "situacao": "ESCALAVEL",
+      "totalJogadores": 18,
+      "minimoJogadores": 17,
+      "elenco": {
+        "goleiros": 2,
+        "defensores": 6,
+        "meioCampistas": 6,
+        "atacantes": 4,
+        "posicoesDesconhecidas": 0
+      },
+      "formacaoRecomendada": "4-4-2",
+      "formacoes": [
+        {
+          "formacao": "4-4-2",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
+        },
+        {
+          "formacao": "4-3-3",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
+        },
+        {
+          "formacao": "3-5-2",
+          "viavel": true,
+          "faltamGoleiros": 0,
+          "faltamDefensores": 0,
+          "faltamMeioCampistas": 0,
+          "faltamAtacantes": 0,
+          "faltamReservas": 0
+        }
+      ]
+    }
+    ```
+  - `situacao`: `ESCALAVEL` (pelo menos uma formação viável) ou `BUSCAR_REFORCOS` (nenhuma formação viável).
+  - Uma formação é `viavel` quando o clube tem jogadores suficientes em cada setor e pelo menos 17 jogadores
+    no total (11 titulares + 6 reservas). Os campos `faltam*` dizem quantos jogadores faltam em cada setor
+    e `faltamReservas` quantos faltam além dos titulares para chegar a 17.
+  - `elenco.posicoesDesconhecidas` informa jogadores legados com posição fora do vocabulário canônico.
+    Eles contam no total e podem ser reservas, mas precisam ser editados para ocupar um setor titular.
+  - `formacaoRecomendada`: a formação viável de menor ordem na lista (4-4-2, 4-3-3, 3-5-2) ou, se nenhuma for
+    viável, a que exige menos reforços. A geração automática usa essa formação quando ela é viável.
+  - Fluxo sugerido para o front:
+    1. Chamar `GET /escalacao/disponibilidade` ao abrir a tela de escalação.
+    2. Se a formação escolhida tiver `viavel: true`, permitir a escalação normalmente.
+    3. Se a escolhida for inviável mas outra for viável, pedir ao usuário que troque a formação
+       (ou sugerir `formacaoRecomendada`).
+    4. Se `situacao` for `BUSCAR_REFORCOS`, bloquear a escalação e direcionar para o mercado
+       (`/transferencias/comprar`), mostrando quantos jogadores faltam por setor.
+    5. Validar no cliente as mesmas regras (11/6, setores) para evitar erros 400 evitáveis.
 ---
 
 ## 11. Financeiro
@@ -570,6 +677,7 @@ Consultas de apoio:
 | POST | `/simulacoes` | ADMIN | Simula partida avulsa |
 | POST | `/simulacoes/edicoes/{edicaoId}/rodadas/{rodadaId}/simulacoes` | ADMIN | Simula rodada |
 | POST | `/escalacao` | JWT | Define escalação do clube autenticado |
+| GET | `/escalacao/disponibilidade` | JWT | Informa formações viáveis e reforços necessários |
 | POST | `/transferencias/comprar` | JWT | Compra jogador para o clube autenticado |
 | POST | `/transferencias/jogadores/{id}/vender` | JWT | Vende jogador do clube autenticado |
 | GET | `/financeiro/clubes/{clubeId}/extrato` | ADMIN | Extrato financeiro |

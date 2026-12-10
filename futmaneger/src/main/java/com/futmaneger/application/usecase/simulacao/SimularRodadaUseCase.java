@@ -7,6 +7,7 @@ import com.futmaneger.application.dto.SimulacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorPartidaResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
+import com.futmaneger.application.usecase.escalacao.EscalacaoPartidaService;
 import com.futmaneger.application.usecase.financeiro.BilheteriaService;
 import com.futmaneger.application.usecase.financeiro.PremiacaoService;
 import com.futmaneger.application.usecase.financeiro.ReceitaInstitucionalService;
@@ -17,7 +18,6 @@ import com.futmaneger.application.usecase.rodadas.GerarMataMataConfiguravelUseCa
 import com.futmaneger.application.usecase.rodadas.GerarRodadasMataMataUseCase;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.entity.PartidaSimulavel;
-import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.persistence.entity.*;
 import com.futmaneger.infrastructure.persistence.jpa.EdicaoCampeonatoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeParticipanteRepository;
@@ -41,7 +41,7 @@ public class SimularRodadaUseCase {
     private final RodadaRepository rodadaRepository;
     private final PartidaRepository partidaRepository;
     private final EscalacaoRepository escalacaoRepository;
-    private final JogadorRepository jogadorRepository;
+    private final EscalacaoPartidaService escalacaoPartidaService;
     private final TabelaCampeonatoRepository tabelaCampeonato;
     private final EdicaoCampeonatoRepository edicaoRepository;
     private final GerarRodadasMataMataUseCase gerarRodadasMataMataUseCase;
@@ -61,7 +61,7 @@ public class SimularRodadaUseCase {
             RodadaRepository rodadaRepository,
             PartidaRepository partidaRepository,
             EscalacaoRepository escalacaoRepository,
-            JogadorRepository jogadorRepository,
+            EscalacaoPartidaService escalacaoPartidaService,
             TabelaCampeonatoRepository tabelaCampeonato,
             EdicaoCampeonatoRepository edicaoRepository,
             GerarRodadasMataMataUseCase gerarRodadasMataMataUseCase,
@@ -80,7 +80,7 @@ public class SimularRodadaUseCase {
         this.rodadaRepository = rodadaRepository;
         this.partidaRepository = partidaRepository;
         this.escalacaoRepository = escalacaoRepository;
-        this.jogadorRepository = jogadorRepository;
+        this.escalacaoPartidaService = escalacaoPartidaService;
         this.tabelaCampeonato = tabelaCampeonato;
         this.edicaoRepository = edicaoRepository;
         this.gerarRodadasMataMataUseCase = gerarRodadasMataMataUseCase;
@@ -419,65 +419,13 @@ public class SimularRodadaUseCase {
         if (clube.getTecnico() != null) {
             Optional<EscalacaoEntity> existente = escalacaoRepository.findTopByClubeOrderByDataHoraDesc(clube);
             if (existente.isPresent()) {
-                return existente.get();
+                return escalacaoPartidaService.obterParaPartida(existente.get(), clube, estrita);
             }
             if (estrita) {
                 throw new NaoEncontradoException("Escalação não encontrada para clube: " + clube.getNome() + ", cadastre uma escalação para seguir");
             }
         }
-        return gerarEscalacaoAutomatica(clube);
-    }
-
-    private EscalacaoEntity gerarEscalacaoAutomatica(ClubeEntity clube) {
-        EscalacaoEntity escalacao = new EscalacaoEntity();
-        escalacao.setClube(clube);
-        escalacao.setDataHora(LocalDateTime.now());
-        escalacao.setFormacao("4-4-2");
-
-        List<Jogador> jogadores = jogadorRepository.findByClube(clube);
-
-        List<Jogador> goleiros = filtrarPorPosicao(jogadores, Collections.singletonList("GOLEIRO"), 1);
-        List<Jogador> defensores = filtrarPorPosicao(jogadores, List.of("ZAGUEIRO", "LATERAL"), 4);
-        List<Jogador> meioCampo = filtrarPorPosicao(jogadores, Collections.singletonList("MEIO_CAMPO"), 4);
-        List<Jogador> atacantes = filtrarPorPosicao(jogadores, Collections.singletonList("ATACANTE"), 2);
-
-        List<Jogador> titulares = new ArrayList<>();
-        titulares.addAll(goleiros);
-        titulares.addAll(defensores);
-        titulares.addAll(meioCampo);
-        titulares.addAll(atacantes);
-
-        for (Jogador jogador : titulares) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(jogador);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.TITULAR);
-            escalacao.getJogadores().add(ej);
-        }
-
-        List<Jogador> reservasPossiveis = jogadores.stream()
-                .filter(j -> !titulares.contains(j))
-                .sorted(Comparator.comparingInt(Jogador::getForca).reversed())
-                .limit(6)
-                .toList();
-
-        for (Jogador jogador : reservasPossiveis) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(jogador);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.RESERVA);
-            escalacao.getJogadores().add(ej);
-        }
-
-        return escalacao;
-    }
-
-    private List<Jogador> filtrarPorPosicao(List<Jogador> jogadores, List<String> posicoes, int limite) {
-        return jogadores.stream()
-                .filter(j -> posicoes.contains(j.getPosicao()))
-                .sorted(Comparator.comparingInt(Jogador::getForca).reversed())
-                .limit(limite)
-                .toList();
+        return escalacaoPartidaService.gerarAutomatica(clube);
     }
 
     private double calcularMedia(EscalacaoEntity escalacao) {

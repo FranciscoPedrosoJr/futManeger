@@ -861,6 +861,7 @@
         "tags": [
           "escalacao-controller"
         ],
+        "summary": "Define a escalação do clube autenticado",
         "operationId": "escalar",
         "requestBody": {
           "content": {
@@ -876,12 +877,54 @@
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EscalacaoResponseDTO"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/escalacao/disponibilidade": {
+      "get": {
+        "tags": [
+          "escalacao-controller"
+        ],
+        "summary": "Consulta formações viáveis para o elenco do clube autenticado",
+        "description": "Informa jogadores por setor e reforços necessários por formação",
+        "operationId": "consultarDisponibilidade",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalacaoDisponibilidadeResponseDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -902,6 +945,7 @@
         "tags": [
           "escalacao-controller"
         ],
+        "summary": "Define a escalação do clube autenticado (alias de teste)",
         "operationId": "escalarNovo",
         "requestBody": {
           "content": {
@@ -917,12 +961,18 @@
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EscalacaoResponseDTO"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -2742,7 +2792,15 @@
             "type": "string"
           },
           "posicao": {
-            "type": "string"
+            "type": "string",
+            "description": "Posição canônica; caixa e espaços são normalizados",
+            "enum": [
+              "GOLEIRO",
+              "ZAGUEIRO",
+              "LATERAL",
+              "MEIO_CAMPO",
+              "ATACANTE"
+            ]
           },
           "forca": {
             "type": "integer",
@@ -3428,25 +3486,184 @@
           }
         }
       },
-      "EscalacaoRequestDTO": {
+      "EscalacaoDisponibilidadeResponseDTO": {
+        "required": [
+          "elenco",
+          "formacaoRecomendada",
+          "formacoes",
+          "minimoJogadores",
+          "situacao",
+          "totalJogadores"
+        ],
+        "type": "object",
+        "description": "Disponibilidade do elenco para cada formação permitida",
+        "properties": {
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "ESCALAVEL",
+              "BUSCAR_REFORCOS"
+            ]
+          },
+          "totalJogadores": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimoJogadores": {
+            "maximum": 17,
+            "minimum": 17,
+            "type": "integer",
+            "format": "int32"
+          },
+          "elenco": {
+            "$ref": "#/components/schemas/ElencoPorSetor"
+          },
+          "formacaoRecomendada": {
+            "type": "string",
+            "enum": [
+              "4-4-2",
+              "4-3-3",
+              "3-5-2"
+            ]
+          },
+          "formacoes": {
+            "maxItems": 3,
+            "minItems": 3,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormacaoDisponibilidade"
+            }
+          }
+        }
+      },
+      "ElencoPorSetor": {
+        "required": [
+          "atacantes",
+          "defensores",
+          "goleiros",
+          "meioCampistas",
+          "posicoesDesconhecidas"
+        ],
         "type": "object",
         "properties": {
+          "goleiros": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "defensores": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "meioCampistas": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "atacantes": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "posicoesDesconhecidas": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FormacaoDisponibilidade": {
+        "required": [
+          "faltamAtacantes",
+          "faltamDefensores",
+          "faltamGoleiros",
+          "faltamMeioCampistas",
+          "faltamReservas",
+          "formacao",
+          "viavel"
+        ],
+        "type": "object",
+        "properties": {
+          "formacao": {
+            "type": "string",
+            "enum": [
+              "4-4-2",
+              "4-3-3",
+              "3-5-2"
+            ]
+          },
+          "viavel": {
+            "type": "boolean"
+          },
+          "faltamGoleiros": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "faltamDefensores": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "faltamMeioCampistas": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "faltamAtacantes": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "faltamReservas": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "EscalacaoRequestDTO": {
+        "required": [
+          "formacao",
+          "reservas",
+          "titulares"
+        ],
+        "type": "object",
+        "description": "Escalação com 17 jogadores distintos; um ID não pode aparecer nas duas listas",
+        "properties": {
           "titulares": {
+            "maxItems": 11,
+            "minItems": 11,
+            "uniqueItems": true,
             "type": "array",
+            "description": "Exatamente 11 IDs únicos; nenhum pode aparecer nas reservas",
             "items": {
               "type": "integer",
               "format": "int64"
             }
           },
           "reservas": {
+            "maxItems": 6,
+            "minItems": 6,
+            "uniqueItems": true,
             "type": "array",
+            "description": "Exatamente 6 IDs únicos; nenhum pode aparecer nos titulares",
             "items": {
               "type": "integer",
               "format": "int64"
             }
           },
           "formacao": {
-            "type": "string"
+            "type": "string",
+            "description": "Formação tática; espaços nas extremidades são ignorados",
+            "enum": [
+              "4-4-2",
+              "4-3-3",
+              "3-5-2"
+            ]
           }
         }
       },
@@ -3549,7 +3766,15 @@
             "type": "string"
           },
           "posicao": {
-            "type": "string"
+            "type": "string",
+            "description": "Posição canônica; caixa e espaços são normalizados",
+            "enum": [
+              "GOLEIRO",
+              "ZAGUEIRO",
+              "LATERAL",
+              "MEIO_CAMPO",
+              "ATACANTE"
+            ]
           },
           "forca": {
             "type": "integer",
@@ -4773,6 +4998,16 @@
       },
       "Forbidden": {
         "description": "Perfil ou propriedade insuficiente",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetail"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Recurso não encontrado",
         "content": {
           "application/problem+json": {
             "schema": {

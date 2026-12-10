@@ -1,9 +1,9 @@
 package com.futmaneger.application.usecase.escalacao;
 
+import com.futmaneger.application.dto.EscalacaoDisponibilidadeResponseDTO;
 import com.futmaneger.application.dto.EscalacaoRequestDTO;
 import com.futmaneger.application.dto.EscalacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorEscaladoDTO;
-import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
@@ -31,17 +31,23 @@ public class EscalacaoUseCase {
     private final JogadorJpaRepository jogadorRepository;
     private final EscalacaoRepository escalacaoRepository;
     private final EscalacaoJogadorRepository escalacaoJogadorRepository;
+    private final EscalacaoValidator validator;
+    private final DisponibilidadeEscalacaoService disponibilidadeService;
 
     public EscalacaoUseCase(
             ClubeDoUsuarioService clubeDoUsuarioService,
             JogadorJpaRepository jogadorRepository,
             EscalacaoRepository escalacaoRepository,
-            EscalacaoJogadorRepository escalacaoJogadorRepository
+            EscalacaoJogadorRepository escalacaoJogadorRepository,
+            EscalacaoValidator validator,
+            DisponibilidadeEscalacaoService disponibilidadeService
     ) {
         this.clubeDoUsuarioService = clubeDoUsuarioService;
         this.jogadorRepository = jogadorRepository;
         this.escalacaoRepository = escalacaoRepository;
         this.escalacaoJogadorRepository = escalacaoJogadorRepository;
+        this.validator = validator;
+        this.disponibilidadeService = disponibilidadeService;
     }
 
     @Transactional
@@ -49,23 +55,25 @@ public class EscalacaoUseCase {
         ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
         List<Long> titularesIds = validarIds(request.titulares(), "titulares");
         List<Long> reservasIds = validarIds(request.reservas(), "reservas");
+        validator.validarCabecalho(request.formacao(), titularesIds.size(), reservasIds.size());
         List<Long> jogadoresIds = juntarIds(titularesIds, reservasIds);
         validarDuplicados(jogadoresIds);
 
         List<Jogador> jogadores = jogadorRepository.findAllById(jogadoresIds);
         validarJogadoresEncontrados(jogadoresIds, jogadores);
-        validarPropriedade(clube, jogadores);
 
         Map<Long, Jogador> jogadoresPorId = jogadores.stream()
                 .collect(Collectors.toMap(Jogador::getId, Function.identity()));
         List<Jogador> titulares = ordenarJogadores(titularesIds, jogadoresPorId);
         List<Jogador> reservas = ordenarJogadores(reservasIds, jogadoresPorId);
-        EscalacaoEntity escalacao = salvarEscalacao(clube, request.formacao());
+        FormacaoTatica formacao = validator.validarNova(
+                clube, request.formacao(), titulares, reservas);
+        EscalacaoEntity escalacao = salvarEscalacao(clube, formacao.getDescricao());
         salvarJogadores(escalacao, titulares, reservas);
 
         return new EscalacaoResponseDTO(
                 clube.getNome(),
-                request.formacao(),
+                formacao.getDescricao(),
                 mapearJogadores(titulares),
                 mapearJogadores(reservas)
         );
@@ -76,6 +84,12 @@ public class EscalacaoUseCase {
             throw new DadosInvalidosException("A lista de " + campo + " contém um ID inválido");
         }
         return ids;
+    }
+
+    @Transactional(readOnly = true)
+    public EscalacaoDisponibilidadeResponseDTO consultarDisponibilidade() {
+        ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
+        return disponibilidadeService.analisar(jogadorRepository.findByClube(clube));
     }
 
     private List<Long> juntarIds(List<Long> titulares, List<Long> reservas) {
@@ -93,15 +107,6 @@ public class EscalacaoUseCase {
     private void validarJogadoresEncontrados(List<Long> jogadoresIds, List<Jogador> jogadores) {
         if (jogadores.size() != jogadoresIds.size()) {
             throw new NaoEncontradoException("Um ou mais jogadores da escalação não foram encontrados");
-        }
-    }
-
-    private void validarPropriedade(ClubeEntity clube, List<Jogador> jogadores) {
-        boolean possuiJogadorAdversario = jogadores.stream()
-                .anyMatch(jogador -> jogador.getClube() == null
-                        || !clube.getId().equals(jogador.getClube().getId()));
-        if (possuiJogadorAdversario) {
-            throw new AcessoNegadoException("A escalação só pode usar jogadores do clube autenticado");
         }
     }
 
