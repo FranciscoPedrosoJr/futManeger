@@ -56,6 +56,7 @@ public class SimularRodadaUseCase {
     private final SalarioService salarioService;
     private final ReceitaInstitucionalService receitaInstitucionalService;
     private final FinanceiroProperties financeiroProperties;
+    private final MotorPartidaService motor;
 
     public SimularRodadaUseCase(
             RodadaRepository rodadaRepository,
@@ -75,7 +76,8 @@ public class SimularRodadaUseCase {
             BilheteriaService bilheteriaService,
             SalarioService salarioService,
             ReceitaInstitucionalService receitaInstitucionalService,
-            FinanceiroProperties financeiroProperties
+            FinanceiroProperties financeiroProperties,
+            MotorPartidaService motor
     ) {
         this.rodadaRepository = rodadaRepository;
         this.partidaRepository = partidaRepository;
@@ -95,6 +97,7 @@ public class SimularRodadaUseCase {
         this.salarioService = salarioService;
         this.receitaInstitucionalService = receitaInstitucionalService;
         this.financeiroProperties = financeiroProperties;
+        this.motor = motor;
     }
 
     @Transactional
@@ -143,8 +146,8 @@ public class SimularRodadaUseCase {
         EscalacaoEntity escalacaoMandante = buscarOuGerarEscalacao(partida.getMandante(), escalacaoEstrita);
         EscalacaoEntity escalacaoVisitante = buscarOuGerarEscalacao(partida.getVisitante(), escalacaoEstrita);
 
-        int golsMandante = calcularGols(escalacaoMandante, escalacaoVisitante);
-        int golsVisitante = calcularGols(escalacaoVisitante, escalacaoMandante);
+        int golsMandante = motor.sortearGols(time(escalacaoMandante), time(escalacaoVisitante), true);
+        int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         if (Boolean.TRUE.equals(edicao.getMataMataIniciado()) && golsMandante == golsVisitante) {
             if (new Random().nextBoolean()) {
@@ -261,8 +264,8 @@ public class SimularRodadaUseCase {
         EscalacaoEntity escalacaoMandante = buscarOuGerarEscalacao(partida.getMandante(), escalacaoEstrita);
         EscalacaoEntity escalacaoVisitante = buscarOuGerarEscalacao(partida.getVisitante(), escalacaoEstrita);
 
-        int golsMandante = calcularGols(escalacaoMandante, escalacaoVisitante);
-        int golsVisitante = calcularGols(escalacaoVisitante, escalacaoMandante);
+        int golsMandante = motor.sortearGols(time(escalacaoMandante), time(escalacaoVisitante), true);
+        int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         DetalhesPartida detalhes = gerarDetalhes(escalacaoMandante, escalacaoVisitante, golsMandante, golsVisitante);
         String resultado = determinarResultado(golsMandante, golsVisitante).name();
@@ -386,13 +389,11 @@ public class SimularRodadaUseCase {
     private DetalhesPartida gerarDetalhes(EscalacaoEntity mandante, EscalacaoEntity visitante, int golsMandante, int golsVisitante) {
         List<Jogador> casa = titulares(mandante), fora = titulares(visitante);
         if (casa.isEmpty() || fora.isEmpty()) throw new DadosInvalidosException("Cada clube precisa ter ao menos um titular");
-        Map<Jogador, int[]> eventos = new LinkedHashMap<>(); casa.forEach(j -> eventos.put(j, new int[3])); fora.forEach(j -> eventos.put(j, new int[3]));
-        distribuirGols(casa, golsMandante, eventos); distribuirGols(fora, golsVisitante, eventos); Random random = new Random();
-        List<JogadorPartidaResponseDTO> jogadores = eventos.entrySet().stream().map(entry -> { Jogador j = entry.getKey(); int[] e = entry.getValue(); e[1] = random.nextDouble() < .18 ? 1 : 0; e[2] = random.nextDouble() < .03 ? 1 : 0; double nota = Math.round(Math.min(10, Math.max(3, 5.5 + random.nextDouble() * 2.5 + e[0] * 1.25 - e[1] * .35 - e[2] * 1.5)) * 10.0) / 10.0; return new JogadorPartidaResponseDTO(j.getId(), j.getNome(), nota, e[0], e[1], e[2]); }).toList();
+        List<JogadorPartidaResponseDTO> jogadores = motor.gerarDesempenhos(time(mandante), time(visitante), golsMandante, golsVisitante);
         return new DetalhesPartida(nomesPorGols(jogadores, casa), nomesPorGols(jogadores, fora), jogadores, jogadores.stream().max(Comparator.comparingDouble(JogadorPartidaResponseDTO::nota).thenComparingInt(JogadorPartidaResponseDTO::gols)).orElseThrow(), nomesPorCartao(jogadores, false), nomesPorCartao(jogadores, true));
     }
     private List<Jogador> titulares(EscalacaoEntity e) { return e.getJogadores().stream().filter(j -> j.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR).map(EscalacaoJogadorEntity::getJogador).toList(); }
-    private void distribuirGols(List<Jogador> jogadores, int gols, Map<Jogador, int[]> eventos) { Random r = new Random(); for (int i = 0; i < gols; i++) eventos.get(jogadores.get(r.nextInt(jogadores.size())))[0]++; }
+    private MotorPartidaService.TimePartida time(EscalacaoEntity e) { return new MotorPartidaService.TimePartida(titulares(e), e.getFormacao()); }
     private List<String> nomesPorGols(List<JogadorPartidaResponseDTO> jogadores, List<Jogador> elenco) { return jogadores.stream().filter(j -> elenco.stream().anyMatch(e -> e.getId().equals(j.jogadorId()))).flatMap(j -> java.util.stream.Stream.generate(j::nome).limit(j.gols())).toList(); }
     private List<String> nomesPorCartao(List<JogadorPartidaResponseDTO> jogadores, boolean vermelho) { return jogadores.stream().flatMap(j -> java.util.stream.Stream.generate(j::nome).limit(vermelho ? j.cartoesVermelhos() : j.cartoesAmarelos())).toList(); }
     private void salvarEstatisticas(PartidaSimulavel partida, DetalhesPartida detalhes) {
@@ -426,25 +427,6 @@ public class SimularRodadaUseCase {
             }
         }
         return escalacaoPartidaService.gerarAutomatica(clube);
-    }
-
-    private double calcularMedia(EscalacaoEntity escalacao) {
-        return escalacao.getJogadores().stream()
-                .filter(j -> j.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
-                .mapToInt(j -> j.getJogador().getForca())
-                .average()
-                .orElse(0);
-    }
-
-    private int calcularGols(EscalacaoEntity ataque, EscalacaoEntity defesa) {
-        double mediaAtaque = calcularMedia(ataque);
-        double mediaDefesa = calcularMedia(defesa);
-        double diff = mediaAtaque - mediaDefesa;
-
-        Random random = new Random();
-        if (diff > 10) return random.nextInt(3, 6);
-        if (diff > 5) return random.nextInt(2, 4);
-        return random.nextInt(0, 2);
     }
 
     private PartidaEntity.Resultado determinarResultado(int golsMandante, int golsVisitante) {

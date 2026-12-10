@@ -56,7 +56,7 @@ class CampeaoMataMataLegadoTest {
                 rodadaRepository, mock(PartidaRepository.class), null, null, tabelaRepository, edicaoRepository, null, null, null,
                 partidaMataMataRepository, null, configuravel,
                 new ConfrontoMataMataService(partidaMataMataRepository),
-                premiacaoService, null, null, null, null);
+                premiacaoService, null, null, null, null, null);
 
         CampeonatoEntity campeonato = new CampeonatoEntity();
         campeonato.setTipo(CampeonatoEntity.TipoCampeonato.MATA_MATA);
