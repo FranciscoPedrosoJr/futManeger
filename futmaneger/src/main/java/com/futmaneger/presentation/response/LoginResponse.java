@@ -1,4 +1,12 @@
 package com.futmaneger.presentation.response;
 
-public record LoginResponse(Long id, String nome, String email, String token) {
+import com.futmaneger.domain.entity.PerfilAcesso;
+
+public record LoginResponse(
+        Long id,
+        String nome,
+        String email,
+        String token,
+        PerfilAcesso perfil
+) {
 }

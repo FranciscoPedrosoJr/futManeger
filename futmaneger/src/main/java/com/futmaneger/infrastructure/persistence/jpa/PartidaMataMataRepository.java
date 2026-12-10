@@ -28,6 +28,9 @@ public interface PartidaMataMataRepository extends JpaRepository<PartidaMataMata
     boolean existsByEdicaoAndFase(EdicaoCampeonatoEntity edicao,
                                   PartidaMataMataEntity.FaseMataMata fase);
 
+    List<PartidaMataMataEntity> findByEdicaoAndFase(EdicaoCampeonatoEntity edicao,
+                                                    PartidaMataMataEntity.FaseMataMata fase);
+
     @Query("SELECT p FROM PartidaMataMataEntity p WHERE p.rodada.id = :rodadaId")
     List<PartidaMataMataEntity> findByRodadaId(@Param("rodadaId") Long rodadaId);
 

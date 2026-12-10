@@ -28,7 +28,7 @@ public class TransferenciasController {
 
     @PostMapping("/comprar")
     public ResponseEntity<ComprarJogadorResponse> comprar(@RequestBody ComprarJogadorRequest request) {
-        ComprarJogadorResponse response = comprarJogadorUseCase.executar(request.clubeId(), request.jogadorId());
+        ComprarJogadorResponse response = comprarJogadorUseCase.executar(request.jogadorId());
         return ResponseEntity.ok(response);
     }
 

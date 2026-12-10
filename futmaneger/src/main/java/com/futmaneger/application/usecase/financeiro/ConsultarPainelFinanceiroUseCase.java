@@ -10,9 +10,8 @@ import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.PorCatego
 import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.PorTemporada;
 import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.Resumo;
 import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.Transacao;
-import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
-import com.futmaneger.application.usecase.calendario.ClubeDoUsuarioService;
+import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.config.FinanceiroProperties;
@@ -79,8 +78,7 @@ public class ConsultarPainelFinanceiroUseCase {
 
     @Transactional(readOnly = true)
     public PainelFinanceiroClubeResponseDTO executarParaUsuario(int ultimasTransacoes, int mesesProjecao) {
-        ClubeEntity clube = clubeDoUsuarioService.obterClubeDoUsuarioAutenticado()
-                .orElseThrow(() -> new DadosInvalidosException("O tecnico autenticado nao possui clube vinculado"));
+        ClubeEntity clube = clubeDoUsuarioService.obterClubeObrigatorio();
         return montar(clube, ultimasTransacoes, mesesProjecao);
     }
 

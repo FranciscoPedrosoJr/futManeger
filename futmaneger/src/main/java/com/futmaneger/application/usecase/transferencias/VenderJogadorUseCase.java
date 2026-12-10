@@ -1,50 +1,52 @@
 package com.futmaneger.application.usecase.transferencias;
 
 import com.futmaneger.application.dto.VendaJogadorResponseDTO;
+import com.futmaneger.application.exception.AcessoNegadoException;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
-import com.futmaneger.application.usecase.financeiro.MovimentacaoFinanceiraService;
+import com.futmaneger.application.exception.SaldoInsuficienteException;
+import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.repository.JogadorRepository;
-import com.futmaneger.infrastructure.persistence.entity.CategoriaTransacao;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
-import com.futmaneger.infrastructure.persistence.entity.HistoricoTransferenciaEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
-import com.futmaneger.infrastructure.persistence.jpa.HistoricoTransferenciaRepository;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VenderJogadorUseCase {
+    private final ClubeDoUsuarioService clubeDoUsuarioService;
     private final JogadorRepository jogadorRepository;
     private final ClubeJpaRepository clubeRepository;
-    private final HistoricoTransferenciaRepository historicoRepository;
-    private final MovimentacaoFinanceiraService movimentacaoFinanceira;
+    private final TransferenciaJogadorService transferenciaService;
 
     public VenderJogadorUseCase(
+            ClubeDoUsuarioService clubeDoUsuarioService,
             JogadorRepository jogadorRepository,
             ClubeJpaRepository clubeRepository,
-            HistoricoTransferenciaRepository historicoRepository,
-            MovimentacaoFinanceiraService movimentacaoFinanceira
+            TransferenciaJogadorService transferenciaService
     ) {
+        this.clubeDoUsuarioService = clubeDoUsuarioService;
         this.jogadorRepository = jogadorRepository;
         this.clubeRepository = clubeRepository;
-        this.historicoRepository = historicoRepository;
-        this.movimentacaoFinanceira = movimentacaoFinanceira;
+        this.transferenciaService = transferenciaService;
     }
 
-    @Transactional
     public VendaJogadorResponseDTO executar(Long jogadorId) {
 
         Jogador jogador = jogadorRepository.findById(jogadorId)
                 .orElseThrow(() -> new NaoEncontradoException("Jogador não encontrado"));
 
         ClubeEntity clubeVendedor = jogador.getClube();
-        if (clubeVendedor == null) throw new DadosInvalidosException("Jogador não possui clube vinculado");
+        if (clubeVendedor == null) {
+            throw new DadosInvalidosException("Jogador não possui clube vinculado");
+        }
+        ClubeEntity clubeAutenticado = clubeDoUsuarioService.obterClubeObrigatorio();
+        if (!clubeAutenticado.getId().equals(clubeVendedor.getId())) {
+            throw new AcessoNegadoException("Só é possível vender jogadores do clube autenticado");
+        }
 
         BigDecimal precoJogador = calcularPreco(jogador);
 
@@ -58,38 +60,31 @@ public class VenderJogadorUseCase {
             throw new DadosInvalidosException("Nenhum clube elegível para comprar este jogador");
         }
 
-        ClubeEntity clubeComprador = clubesPossiveis.stream()
-                .max(Comparator.comparing(c -> necessidade(jogador, c)))
-                .orElseThrow();
+        List<ClubeEntity> candidatos = clubesPossiveis.stream()
+                .sorted(Comparator.comparing((ClubeEntity c) -> necessidade(jogador, c)).reversed())
+                .toList();
 
         String motivo = "Jogador se enquadra no perfil do clube";
 
-        movimentacaoFinanceira.debitar(clubeComprador, precoJogador, CategoriaTransacao.TRANSFERENCIA,
-                "Compra do jogador: " + jogador.getNome(), jogador.getId());
-        movimentacaoFinanceira.creditar(clubeVendedor, precoJogador, CategoriaTransacao.TRANSFERENCIA,
-                "Venda do jogador: " + jogador.getNome(), jogador.getId());
-
-        jogador.setClube(clubeComprador);
-        jogadorRepository.save(jogador);
-
-        HistoricoTransferenciaEntity h = new HistoricoTransferenciaEntity();
-        h.setJogadorId(jogador.getId());
-        h.setClubeVendedorId(clubeVendedor.getId());
-        h.setClubeCompradorId(clubeComprador.getId());
-        h.setValor(precoJogador);
-        h.setData(LocalDateTime.now());
-        historicoRepository.save(h);
-
-        return new VendaJogadorResponseDTO(
-                jogador.getId(),
-                jogador.getNome(),
-                clubeVendedor.getNome(),
-                clubeComprador.getNome(),
-                precoJogador,
-                motivo
-        );
+        // Os saldos acima foram lidos sem lock. Se algum candidato perder o saldo antes da
+        // transferência, ela é desfeita por completo e tentamos o próximo clube.
+        for (ClubeEntity clubeComprador : candidatos) {
+            try {
+                transferenciaService.transferir(jogador.getId(), clubeComprador.getId(), clubeAutenticado.getId());
+            } catch (SaldoInsuficienteException e) {
+                continue;
+            }
+            return new VendaJogadorResponseDTO(
+                    jogador.getId(),
+                    jogador.getNome(),
+                    clubeVendedor.getNome(),
+                    clubeComprador.getNome(),
+                    precoJogador,
+                    motivo
+            );
+        }
+        throw new DadosInvalidosException("Nenhum clube elegível para comprar este jogador");
     }
-
     private BigDecimal calcularPreco(Jogador jogador) {
         BigDecimal valorDeMercado = jogador.getValorMercado();
         return valorDeMercado;

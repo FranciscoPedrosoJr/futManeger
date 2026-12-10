@@ -275,7 +275,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "/*{\r\n  \"clubeId\": 1,\r\n  \"formacao\": \"4-4-2\",\r\n  \"titulares\": [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],\r\n  \"reservas\": [29, 30, 31, 32, 33, 34]\r\n}\r\n*/\r\n\r\n{\r\n  \"clubeId\": 1,\r\n  \"formacao\": \"4-4-2\",\r\n  \"titulares\": [4, 3, 10, 13, 9, 2, 7, 8, 1, 16, 15],\r\n  \"reservas\": [5, 6, 11, 12, 13, 14]\r\n}\r\n\r\n",
+          "raw": "{\r\n  \"formacao\": \"4-4-2\",\r\n  \"titulares\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],\r\n  \"reservas\": [12, 13, 14, 15, 16, 17]\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -298,6 +298,32 @@
       "response": []
     },
     {
+      "name": "Fut/Escalação Disponibilidade",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/escalacao/disponibilidade",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "escalacao",
+            "disponibilidade"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "Fut/EscalaçãoTeste",
       "id": "a181acc7-2263-408d-9fb9-cbafc29182e0",
       "request": {
@@ -315,7 +341,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"formacao\": \"4-4-2\",\r\n  \"titulares\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],\r\n  \"reservas\": [12, 13, 14, 15, 16, 17, 18]\r\n}",
+          "raw": "{\r\n  \"formacao\": \"4-4-2\",\r\n  \"titulares\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],\r\n  \"reservas\": [12, 13, 14, 15, 16, 17]\r\n}",
           "options": {
             "raw": {
               "language": "json"

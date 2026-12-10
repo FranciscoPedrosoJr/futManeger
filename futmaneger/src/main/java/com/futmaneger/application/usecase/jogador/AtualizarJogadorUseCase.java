@@ -1,15 +1,16 @@
 package com.futmaneger.application.usecase.jogador;
 
 import com.futmaneger.application.dto.AtualizarJogadorRequestDTO;
+import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.domain.entity.Jogador;
+import com.futmaneger.domain.entity.PosicaoJogador;
 import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
 import com.futmaneger.infrastructure.persistence.jpa.JogadorJpaRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import org.antlr.v4.runtime.atn.SemanticContext;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,7 +38,7 @@ public class AtualizarJogadorUseCase {
         }
 
         if (request.posicao() != null) {
-            jogador.setPosicao(request.posicao());
+            jogador.setPosicao(normalizarPosicao(request.posicao()));
         }
 
         if (request.forca() != null) {
@@ -65,6 +66,14 @@ public class AtualizarJogadorUseCase {
         }
 
         return jogadorJpaRepository.save(jogador);
+    }
+
+    private String normalizarPosicao(String posicao) {
+        return PosicaoJogador.de(posicao)
+                .map(Enum::name)
+                .orElseThrow(() -> new DadosInvalidosException(
+                        "Posição inválida. Posições permitidas: "
+                                + PosicaoJogador.nomesPermitidos()));
     }
 
     private BigDecimal calcularValorMercado(Integer forca) {

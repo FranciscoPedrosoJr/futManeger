@@ -7,16 +7,17 @@ import com.futmaneger.application.dto.SimulacaoResponseDTO;
 import com.futmaneger.application.dto.JogadorPartidaResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
+import com.futmaneger.application.usecase.escalacao.EscalacaoPartidaService;
 import com.futmaneger.application.usecase.financeiro.BilheteriaService;
 import com.futmaneger.application.usecase.financeiro.PremiacaoService;
 import com.futmaneger.application.usecase.financeiro.ReceitaInstitucionalService;
 import com.futmaneger.infrastructure.config.FinanceiroProperties;
 import com.futmaneger.application.usecase.financeiro.SalarioService;
+import com.futmaneger.application.usecase.rodadas.ConfrontoMataMataService;
 import com.futmaneger.application.usecase.rodadas.GerarMataMataConfiguravelUseCase;
 import com.futmaneger.application.usecase.rodadas.GerarRodadasMataMataUseCase;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.entity.PartidaSimulavel;
-import com.futmaneger.domain.repository.JogadorRepository;
 import com.futmaneger.infrastructure.persistence.entity.*;
 import com.futmaneger.infrastructure.persistence.jpa.EdicaoCampeonatoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeParticipanteRepository;
@@ -40,7 +41,7 @@ public class SimularRodadaUseCase {
     private final RodadaRepository rodadaRepository;
     private final PartidaRepository partidaRepository;
     private final EscalacaoRepository escalacaoRepository;
-    private final JogadorRepository jogadorRepository;
+    private final EscalacaoPartidaService escalacaoPartidaService;
     private final TabelaCampeonatoRepository tabelaCampeonato;
     private final EdicaoCampeonatoRepository edicaoRepository;
     private final GerarRodadasMataMataUseCase gerarRodadasMataMataUseCase;
@@ -49,17 +50,19 @@ public class SimularRodadaUseCase {
     private final PartidaMataMataRepository partidaMataMataRepository;
     private final EstatisticaJogadorPartidaBatchRepository estatisticaBatchRepository;
     private final GerarMataMataConfiguravelUseCase gerarMataMataConfiguravelUseCase;
+    private final ConfrontoMataMataService confrontoMataMataService;
     private final PremiacaoService premiacaoService;
     private final BilheteriaService bilheteriaService;
     private final SalarioService salarioService;
     private final ReceitaInstitucionalService receitaInstitucionalService;
     private final FinanceiroProperties financeiroProperties;
+    private final MotorPartidaService motor;
 
     public SimularRodadaUseCase(
             RodadaRepository rodadaRepository,
             PartidaRepository partidaRepository,
             EscalacaoRepository escalacaoRepository,
-            JogadorRepository jogadorRepository,
+            EscalacaoPartidaService escalacaoPartidaService,
             TabelaCampeonatoRepository tabelaCampeonato,
             EdicaoCampeonatoRepository edicaoRepository,
             GerarRodadasMataMataUseCase gerarRodadasMataMataUseCase,
@@ -68,16 +71,18 @@ public class SimularRodadaUseCase {
             PartidaMataMataRepository partidaMataMataRepository,
             EstatisticaJogadorPartidaBatchRepository estatisticaBatchRepository,
             GerarMataMataConfiguravelUseCase gerarMataMataConfiguravelUseCase,
+            ConfrontoMataMataService confrontoMataMataService,
             PremiacaoService premiacaoService,
             BilheteriaService bilheteriaService,
             SalarioService salarioService,
             ReceitaInstitucionalService receitaInstitucionalService,
-            FinanceiroProperties financeiroProperties
+            FinanceiroProperties financeiroProperties,
+            MotorPartidaService motor
     ) {
         this.rodadaRepository = rodadaRepository;
         this.partidaRepository = partidaRepository;
         this.escalacaoRepository = escalacaoRepository;
-        this.jogadorRepository = jogadorRepository;
+        this.escalacaoPartidaService = escalacaoPartidaService;
         this.tabelaCampeonato = tabelaCampeonato;
         this.edicaoRepository = edicaoRepository;
         this.gerarRodadasMataMataUseCase = gerarRodadasMataMataUseCase;
@@ -86,11 +91,13 @@ public class SimularRodadaUseCase {
         this.partidaMataMataRepository = partidaMataMataRepository;
         this.estatisticaBatchRepository = estatisticaBatchRepository;
         this.gerarMataMataConfiguravelUseCase = gerarMataMataConfiguravelUseCase;
+        this.confrontoMataMataService = confrontoMataMataService;
         this.premiacaoService = premiacaoService;
         this.bilheteriaService = bilheteriaService;
         this.salarioService = salarioService;
         this.receitaInstitucionalService = receitaInstitucionalService;
         this.financeiroProperties = financeiroProperties;
+        this.motor = motor;
     }
 
     @Transactional
@@ -139,18 +146,20 @@ public class SimularRodadaUseCase {
         EscalacaoEntity escalacaoMandante = buscarOuGerarEscalacao(partida.getMandante(), escalacaoEstrita);
         EscalacaoEntity escalacaoVisitante = buscarOuGerarEscalacao(partida.getVisitante(), escalacaoEstrita);
 
-        int golsMandante = calcularGols(escalacaoMandante, escalacaoVisitante);
-        int golsVisitante = calcularGols(escalacaoVisitante, escalacaoMandante);
+        int golsMandante = motor.sortearGols(time(escalacaoMandante), time(escalacaoVisitante), true);
+        int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         if (Boolean.TRUE.equals(edicao.getMataMataIniciado()) && golsMandante == golsVisitante) {
-            if (new Random().nextBoolean()) {
-                golsMandante += 1 + new Random().nextInt(2);
-            } else {
-                golsVisitante += 1 + new Random().nextInt(2);
-            }
+            int[] prorrogacao = motor.sortearProrrogacao(time(escalacaoMandante), time(escalacaoVisitante));
+            golsMandante += prorrogacao[0];
+            golsVisitante += prorrogacao[1];
             if (golsMandante == golsVisitante) {
-                if (new Random().nextBoolean()) golsMandante++;
-                else golsVisitante++;
+                // Ainda empatado após a prorrogação: um gol decisivo define o vencedor.
+                if (motor.mandanteVenceDesempate(time(escalacaoMandante), time(escalacaoVisitante))) {
+                    golsMandante++;
+                } else {
+                    golsVisitante++;
+                }
             }
         }
 
@@ -218,13 +227,13 @@ public class SimularRodadaUseCase {
         cobrarSalariosSeMes(edicao, rodada);
 
         if (isUltimaRodada(rodada, edicao) && PONTOS_CORRIDOS.equals(campeonato.getTipo())) {
-            definirCampeao(edicao);
+            definirCampeaoPelaClassificacao(edicao);
             edicao.setEmAndamento(false);
         } else if (MATA_MATA.equals(campeonato.getTipo()) && isUltimaRodada(rodada, edicao) &&
                 edicao.getFaseAtualMataMata() != PartidaMataMataEntity.FaseMataMata.FINAL) {
             gerarRodadasMataMataUseCase.gerarMataMata(edicao);
         } else if (edicao.getFaseAtualMataMata() == PartidaMataMataEntity.FaseMataMata.FINAL) {
-            definirCampeao(edicao);
+            definirCampeaoPelaFinal(edicao);
         }
     }
 
@@ -257,8 +266,8 @@ public class SimularRodadaUseCase {
         EscalacaoEntity escalacaoMandante = buscarOuGerarEscalacao(partida.getMandante(), escalacaoEstrita);
         EscalacaoEntity escalacaoVisitante = buscarOuGerarEscalacao(partida.getVisitante(), escalacaoEstrita);
 
-        int golsMandante = calcularGols(escalacaoMandante, escalacaoVisitante);
-        int golsVisitante = calcularGols(escalacaoVisitante, escalacaoMandante);
+        int golsMandante = motor.sortearGols(time(escalacaoMandante), time(escalacaoVisitante), true);
+        int golsVisitante = motor.sortearGols(time(escalacaoVisitante), time(escalacaoMandante), false);
 
         DetalhesPartida detalhes = gerarDetalhes(escalacaoMandante, escalacaoVisitante, golsMandante, golsVisitante);
         String resultado = determinarResultado(golsMandante, golsVisitante).name();
@@ -266,16 +275,8 @@ public class SimularRodadaUseCase {
         partida.setGolsMandante(golsMandante);
         partida.setGolsVisitante(golsVisitante);
 
-        if (golsMandante == golsVisitante) {
-            int penaltisA = 3 + new Random().nextInt(3);
-            int penaltisB;
-            do {
-                penaltisB = 3 + new Random().nextInt(3);
-            } while (penaltisB == penaltisA);
-            partida.setFoiParaPenaltis(true);
-            partida.setGolsPenaltisA(penaltisA);
-            partida.setGolsPenaltisB(penaltisB);
-        }
+        confrontoMataMataService.definirPenaltisSeNecessario(partida,
+                () -> motor.sortearPenaltis(time(escalacaoMandante), time(escalacaoVisitante)));
 
         partida.setFinalizada(true);
         registrarDataRealizacao(partida, dataRealizacao);
@@ -304,12 +305,10 @@ public class SimularRodadaUseCase {
         if (gerarMataMataConfiguravelUseCase.existeProximaFase(edicao)) {
             gerarMataMataConfiguravelUseCase.gerarProximaFase(edicao);
         } else {
-            ClubeEntity campeao = gerarMataMataConfiguravelUseCase.campeao(edicao);
-            if (campeao != null) {
-                edicao.setCampeao(campeao);
-                edicao.setEmAndamento(false);
-                edicaoRepository.save(edicao);
-                premiacaoService.premiar(edicao.getCampeonato(), campeao, null);
+            ConfrontoMataMataService.ResultadoConfronto decisao =
+                    gerarMataMataConfiguravelUseCase.resultadoFinal(edicao);
+            if (decisao != null) {
+                encerrarEdicao(edicao, decisao.vencedor(), decisao.perdedor());
             }
         }
     }
@@ -393,13 +392,11 @@ public class SimularRodadaUseCase {
     private DetalhesPartida gerarDetalhes(EscalacaoEntity mandante, EscalacaoEntity visitante, int golsMandante, int golsVisitante) {
         List<Jogador> casa = titulares(mandante), fora = titulares(visitante);
         if (casa.isEmpty() || fora.isEmpty()) throw new DadosInvalidosException("Cada clube precisa ter ao menos um titular");
-        Map<Jogador, int[]> eventos = new LinkedHashMap<>(); casa.forEach(j -> eventos.put(j, new int[3])); fora.forEach(j -> eventos.put(j, new int[3]));
-        distribuirGols(casa, golsMandante, eventos); distribuirGols(fora, golsVisitante, eventos); Random random = new Random();
-        List<JogadorPartidaResponseDTO> jogadores = eventos.entrySet().stream().map(entry -> { Jogador j = entry.getKey(); int[] e = entry.getValue(); e[1] = random.nextDouble() < .18 ? 1 : 0; e[2] = random.nextDouble() < .03 ? 1 : 0; double nota = Math.round(Math.min(10, Math.max(3, 5.5 + random.nextDouble() * 2.5 + e[0] * 1.25 - e[1] * .35 - e[2] * 1.5)) * 10.0) / 10.0; return new JogadorPartidaResponseDTO(j.getId(), j.getNome(), nota, e[0], e[1], e[2]); }).toList();
+        List<JogadorPartidaResponseDTO> jogadores = motor.gerarDesempenhos(time(mandante), time(visitante), golsMandante, golsVisitante);
         return new DetalhesPartida(nomesPorGols(jogadores, casa), nomesPorGols(jogadores, fora), jogadores, jogadores.stream().max(Comparator.comparingDouble(JogadorPartidaResponseDTO::nota).thenComparingInt(JogadorPartidaResponseDTO::gols)).orElseThrow(), nomesPorCartao(jogadores, false), nomesPorCartao(jogadores, true));
     }
     private List<Jogador> titulares(EscalacaoEntity e) { return e.getJogadores().stream().filter(j -> j.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR).map(EscalacaoJogadorEntity::getJogador).toList(); }
-    private void distribuirGols(List<Jogador> jogadores, int gols, Map<Jogador, int[]> eventos) { Random r = new Random(); for (int i = 0; i < gols; i++) eventos.get(jogadores.get(r.nextInt(jogadores.size())))[0]++; }
+    private MotorPartidaService.TimePartida time(EscalacaoEntity e) { return new MotorPartidaService.TimePartida(titulares(e), e.getFormacao()); }
     private List<String> nomesPorGols(List<JogadorPartidaResponseDTO> jogadores, List<Jogador> elenco) { return jogadores.stream().filter(j -> elenco.stream().anyMatch(e -> e.getId().equals(j.jogadorId()))).flatMap(j -> java.util.stream.Stream.generate(j::nome).limit(j.gols())).toList(); }
     private List<String> nomesPorCartao(List<JogadorPartidaResponseDTO> jogadores, boolean vermelho) { return jogadores.stream().flatMap(j -> java.util.stream.Stream.generate(j::nome).limit(vermelho ? j.cartoesVermelhos() : j.cartoesAmarelos())).toList(); }
     private void salvarEstatisticas(PartidaSimulavel partida, DetalhesPartida detalhes) {
@@ -426,84 +423,13 @@ public class SimularRodadaUseCase {
         if (clube.getTecnico() != null) {
             Optional<EscalacaoEntity> existente = escalacaoRepository.findTopByClubeOrderByDataHoraDesc(clube);
             if (existente.isPresent()) {
-                return existente.get();
+                return escalacaoPartidaService.obterParaPartida(existente.get(), clube, estrita);
             }
             if (estrita) {
                 throw new NaoEncontradoException("Escalação não encontrada para clube: " + clube.getNome() + ", cadastre uma escalação para seguir");
             }
         }
-        return gerarEscalacaoAutomatica(clube);
-    }
-
-    private EscalacaoEntity gerarEscalacaoAutomatica(ClubeEntity clube) {
-        EscalacaoEntity escalacao = new EscalacaoEntity();
-        escalacao.setClube(clube);
-        escalacao.setDataHora(LocalDateTime.now());
-        escalacao.setFormacao("4-4-2");
-
-        List<Jogador> jogadores = jogadorRepository.findByClube(clube);
-
-        List<Jogador> goleiros = filtrarPorPosicao(jogadores, Collections.singletonList("GOLEIRO"), 1);
-        List<Jogador> defensores = filtrarPorPosicao(jogadores, List.of("ZAGUEIRO", "LATERAL"), 4);
-        List<Jogador> meioCampo = filtrarPorPosicao(jogadores, Collections.singletonList("MEIO_CAMPO"), 4);
-        List<Jogador> atacantes = filtrarPorPosicao(jogadores, Collections.singletonList("ATACANTE"), 2);
-
-        List<Jogador> titulares = new ArrayList<>();
-        titulares.addAll(goleiros);
-        titulares.addAll(defensores);
-        titulares.addAll(meioCampo);
-        titulares.addAll(atacantes);
-
-        for (Jogador jogador : titulares) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(jogador);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.TITULAR);
-            escalacao.getJogadores().add(ej);
-        }
-
-        List<Jogador> reservasPossiveis = jogadores.stream()
-                .filter(j -> !titulares.contains(j))
-                .sorted(Comparator.comparingInt(Jogador::getForca).reversed())
-                .limit(6)
-                .toList();
-
-        for (Jogador jogador : reservasPossiveis) {
-            EscalacaoJogadorEntity ej = new EscalacaoJogadorEntity();
-            ej.setEscalacao(escalacao);
-            ej.setJogador(jogador);
-            ej.setTipo(EscalacaoJogadorEntity.TipoJogador.RESERVA);
-            escalacao.getJogadores().add(ej);
-        }
-
-        return escalacao;
-    }
-
-    private List<Jogador> filtrarPorPosicao(List<Jogador> jogadores, List<String> posicoes, int limite) {
-        return jogadores.stream()
-                .filter(j -> posicoes.contains(j.getPosicao()))
-                .sorted(Comparator.comparingInt(Jogador::getForca).reversed())
-                .limit(limite)
-                .toList();
-    }
-
-    private double calcularMedia(EscalacaoEntity escalacao) {
-        return escalacao.getJogadores().stream()
-                .filter(j -> j.getTipo() == EscalacaoJogadorEntity.TipoJogador.TITULAR)
-                .mapToInt(j -> j.getJogador().getForca())
-                .average()
-                .orElse(0);
-    }
-
-    private int calcularGols(EscalacaoEntity ataque, EscalacaoEntity defesa) {
-        double mediaAtaque = calcularMedia(ataque);
-        double mediaDefesa = calcularMedia(defesa);
-        double diff = mediaAtaque - mediaDefesa;
-
-        Random random = new Random();
-        if (diff > 10) return random.nextInt(3, 6);
-        if (diff > 5) return random.nextInt(2, 4);
-        return random.nextInt(0, 2);
+        return escalacaoPartidaService.gerarAutomatica(clube);
     }
 
     private PartidaEntity.Resultado determinarResultado(int golsMandante, int golsVisitante) {
@@ -592,18 +518,35 @@ public class SimularRodadaUseCase {
         tabelaCampeonato.save(tabela);
     }
 
-    private void definirCampeao(EdicaoCampeonatoEntity edicao) {
+    private void definirCampeaoPelaClassificacao(EdicaoCampeonatoEntity edicao) {
         List<TabelaCampeonatoEntity> classificacao = tabelaCampeonato
                 .findByEdicaoOrderByPontosDescSaldoGolsDescGolsProDesc(edicao);
 
-        if (!classificacao.isEmpty()) {
-            ClubeEntity campeao = classificacao.get(0).getClube();
-            ClubeEntity vice = classificacao.size() > 1 ? classificacao.get(1).getClube() : null;
-            edicao.setCampeao(campeao);
-            edicao.setEmAndamento(false);
-            edicaoRepository.save(edicao);
-            premiacaoService.premiar(edicao.getCampeonato(), campeao, vice);
+        if (classificacao.isEmpty()) {
+            return;
         }
+        ClubeEntity campeao = classificacao.get(0).getClube();
+        ClubeEntity vice = classificacao.size() > 1 ? classificacao.get(1).getClube() : null;
+        encerrarEdicao(edicao, campeao, vice);
+    }
+
+    private void definirCampeaoPelaFinal(EdicaoCampeonatoEntity edicao) {
+        List<PartidaMataMataEntity> partidasDaFinal = partidaMataMataRepository
+                .findByEdicaoAndFase(edicao, PartidaMataMataEntity.FaseMataMata.FINAL);
+
+        if (partidasDaFinal.isEmpty() || partidasDaFinal.stream().anyMatch(partida -> !partida.isFinalizada())) {
+            return;
+        }
+        ConfrontoMataMataService.ResultadoConfronto decisao = confrontoMataMataService.resolver(partidasDaFinal);
+        encerrarEdicao(edicao, decisao.vencedor(), decisao.perdedor());
+    }
+
+    private void encerrarEdicao(EdicaoCampeonatoEntity edicao, ClubeEntity campeao, ClubeEntity vice) {
+        edicao.setCampeao(campeao);
+        edicao.setVice(vice);
+        edicao.setEmAndamento(false);
+        edicaoRepository.save(edicao);
+        premiacaoService.premiar(edicao.getCampeonato(), campeao, vice);
     }
 
     private boolean isUltimaRodada(RodadaEntity rodada, EdicaoCampeonatoEntity edicao) {
