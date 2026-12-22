@@ -212,6 +212,7 @@ public class SimularRodadaUseCase {
                 PartidaEntity.Resultado.valueOf(resultado), true, grupoDefinido);
         atualizarTabela(edicao, partida.getVisitante(), golsVisitante, golsMandante,
                 PartidaEntity.Resultado.valueOf(resultado), false, grupoDefinido);
+        diretoriaEventos.partidaFinalizada(partida, edicao.getId(), golsMandante, golsVisitante);
 
         return new SimulacaoResponseDTO(
                 partida.getMandante().getNome(),
@@ -289,6 +290,7 @@ public class SimularRodadaUseCase {
         salvarEstatisticas(partida, detalhes);
 
         bilheteriaService.registrarBilheteria(partida.getMandante(), partida.getVisitante());
+        diretoriaEventos.partidaFinalizada(partida, partida.getEdicao().getId(), golsMandante, golsVisitante);
 
         return new SimulacaoResponseDTO(
                 partida.getMandante().getNome(),

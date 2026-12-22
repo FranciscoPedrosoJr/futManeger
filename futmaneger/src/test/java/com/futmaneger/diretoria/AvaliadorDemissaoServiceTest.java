@@ -7,22 +7,20 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.Endividamento;
-import com.futmaneger.application.evento.RodadaConcluidaEvent;
+import com.futmaneger.application.evento.PartidaFinalizadaEvent;
 import com.futmaneger.application.evento.TecnicoDemitidoEvent;
 import com.futmaneger.application.usecase.diretoria.AvaliadorDemissaoService;
-import com.futmaneger.application.usecase.diretoria.ContextoAvaliacao;
-import com.futmaneger.application.usecase.diretoria.RegraDividaExcessiva;
+import com.futmaneger.application.usecase.diretoria.ConfiancaService;
+import com.futmaneger.application.usecase.diretoria.ImpactoConfianca;
+import com.futmaneger.application.usecase.diretoria.RegraDemissao;
 import com.futmaneger.application.usecase.financeiro.EndividamentoService;
 import com.futmaneger.application.usecase.vinculo.DesvincularTecnicoDoClubeUseCase;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
 import com.futmaneger.infrastructure.persistence.jpa.TemporadaJpaRepository;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -31,58 +29,64 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class AvaliadorDemissaoServiceTest {
 
+    private static final PartidaFinalizadaEvent PARTIDA = new PartidaFinalizadaEvent(5L, false, 3L, 1L, 2L, 0, 5);
+
     private ClubeJpaRepository clubeRepository;
-    private EndividamentoService endividamentoService;
+    private ConfiancaService confianca;
     private DesvincularTecnicoDoClubeUseCase desvincular;
     private ApplicationEventPublisher publisher;
-    private AvaliadorDemissaoService avaliador;
+    private TemporadaJpaRepository temporadas;
     private ClubeEntity clube;
+    private final ImpactoConfianca impacto = new ImpactoConfianca(-10, "GOLEADA_SOFRIDA", "0 a 5", "GOLEADA:N5");
 
     @BeforeEach
     void preparar() {
         clubeRepository = mock(ClubeJpaRepository.class);
-        endividamentoService = mock(EndividamentoService.class);
+        confianca = mock(ConfiancaService.class);
         desvincular = mock(DesvincularTecnicoDoClubeUseCase.class);
         publisher = mock(ApplicationEventPublisher.class);
-        TemporadaJpaRepository temporadas = mock(TemporadaJpaRepository.class);
+        temporadas = mock(TemporadaJpaRepository.class);
         when(temporadas.findFirstByEstadoOrderByAnoDesc(any())).thenReturn(Optional.empty());
-        avaliador = new AvaliadorDemissaoService(List.of(new RegraDividaExcessiva()), clubeRepository,
-                temporadas, endividamentoService, desvincular, publisher);
 
         TecnicoEntity tecnico = new TecnicoEntity();
-        ReflectionTestUtils.setField(tecnico, "id", 7L);
+        tecnico.setId(7L);
         clube = new ClubeEntity();
         ReflectionTestUtils.setField(clube, "id", 1L);
         clube.setNome("Atletico");
         clube.setTecnico(tecnico);
         when(clubeRepository.findById(1L)).thenReturn(Optional.of(clube));
+        when(clubeRepository.findById(2L)).thenReturn(Optional.empty());
     }
 
-    private Endividamento endividamento(int divida, int limite) {
-        BigDecimal d = BigDecimal.valueOf(divida);
-        BigDecimal l = BigDecimal.valueOf(limite);
-        return new Endividamento(d, l, l.subtract(d), 0, "CRITICO", divida > limite);
+    private AvaliadorDemissaoService avaliador(RegraDemissao... regras) {
+        return new AvaliadorDemissaoService(List.of(regras), clubeRepository, temporadas,
+                mock(EndividamentoService.class), confianca, desvincular, publisher);
+    }
+
+    private void confiancaResultante(int valor) {
+        when(confianca.aplicar(any(), any(), any()))
+                .thenReturn(new ConfiancaService.Resultado(valor, List.of(impacto)));
     }
 
     @Test
-    void demiteQuandoDividaUltrapassaLimite() {
-        when(endividamentoService.calcular(clube)).thenReturn(endividamento(500, 100));
+    void demiteQuandoConfiancaChegaAZero() {
+        confiancaResultante(0);
         when(desvincular.desvincularSeVinculado(1L, 7L)).thenReturn(true);
 
-        avaliador.aoConcluirRodada(new RodadaConcluidaEvent(3L, 6, Set.of(1L)));
+        avaliador((c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA);
 
         ArgumentCaptor<TecnicoDemitidoEvent> captor = ArgumentCaptor.forClass(TecnicoDemitidoEvent.class);
         verify(publisher).publishEvent(captor.capture());
         assertThat(captor.getValue().tecnicoId()).isEqualTo(7L);
-        assertThat(captor.getValue().divida()).isEqualByComparingTo("500");
-        assertThat(captor.getValue().limiteDivida()).isEqualByComparingTo("100");
+        assertThat(captor.getValue().motivo()).isEqualTo("GOLEADA_SOFRIDA");
+        assertThat(captor.getValue().divida()).isNull();
     }
 
     @Test
-    void naoDemiteDentroDoLimite() {
-        when(endividamentoService.calcular(clube)).thenReturn(endividamento(50, 100));
+    void naoDemiteEnquantoConfiancaForPositiva() {
+        confiancaResultante(12);
 
-        avaliador.aoConcluirRodada(new RodadaConcluidaEvent(3L, 6, Set.of(1L)));
+        avaliador((c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA);
 
         verify(desvincular, never()).desvincularSeVinculado(any(), any());
         verify(publisher, never()).publishEvent(any(Object.class));
@@ -90,37 +94,37 @@ class AvaliadorDemissaoServiceTest {
 
     @Test
     void naoPublicaSegundoEventoSeTecnicoJaSaiu() {
-        when(endividamentoService.calcular(clube)).thenReturn(endividamento(500, 100));
+        confiancaResultante(0);
         when(desvincular.desvincularSeVinculado(1L, 7L)).thenReturn(false);
 
-        avaliador.aoConcluirRodada(new RodadaConcluidaEvent(3L, 6, Set.of(1L)));
+        avaliador((c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA);
 
         verify(publisher, never()).publishEvent(any(Object.class));
     }
 
     @Test
-    void ignoraClubeSemTecnico() {
-        clube.setTecnico(null);
+    void semImpactosNaoMexeNaConfianca() {
+        avaliador((c, ctx) -> List.of()).aoFinalizarPartida(PARTIDA);
 
-        avaliador.aoConcluirRodada(new RodadaConcluidaEvent(3L, 6, Set.of(1L)));
+        verify(confianca, never()).aplicar(any(), any(), any());
+    }
 
-        verify(endividamentoService, never()).calcular(any(ClubeEntity.class));
+    @Test
+    void registraJogoParaClubeComTecnico() {
+        avaliador((c, ctx) -> List.of()).aoFinalizarPartida(PARTIDA);
+
+        verify(confianca).registrarJogo(7L, 1L);
     }
 
     @Test
     void falhaEmUmaRegraNaoImpedeAsDemais() {
-        when(endividamentoService.calcular(clube)).thenReturn(endividamento(500, 100));
+        confiancaResultante(0);
         when(desvincular.desvincularSeVinculado(1L, 7L)).thenReturn(true);
-        com.futmaneger.application.usecase.diretoria.RegraDemissao quebrada = (c, ctx) -> {
+        RegraDemissao quebrada = (c, ctx) -> {
             throw new IllegalStateException("erro");
         };
-        TemporadaJpaRepository temporadas = mock(TemporadaJpaRepository.class);
-        when(temporadas.findFirstByEstadoOrderByAnoDesc(any())).thenReturn(Optional.empty());
-        AvaliadorDemissaoService comFalha = new AvaliadorDemissaoService(
-                List.of(quebrada, new RegraDividaExcessiva()), clubeRepository, temporadas,
-                endividamentoService, desvincular, publisher);
 
-        comFalha.aoConcluirRodada(new RodadaConcluidaEvent(3L, 6, Set.of(1L)));
+        avaliador(quebrada, (c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA);
 
         verify(publisher).publishEvent(any(TecnicoDemitidoEvent.class));
     }

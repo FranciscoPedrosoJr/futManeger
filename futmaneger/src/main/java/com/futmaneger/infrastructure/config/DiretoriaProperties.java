@@ -1,0 +1,43 @@
+package com.futmaneger.infrastructure.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+@Component
+@ConfigurationProperties(prefix = "futmaneger.diretoria")
+public class DiretoriaProperties {
+    private int confiancaInicial = 60;
+    private int limiteAviso = 40;
+    private int limiteUltimato = 20;
+    private int pisoCarencia = 15;
+    private int carenciaJogos = 5;
+    private int impactoDividaAlto = -2;
+    private int impactoDividaCritico = -10;
+    private int derrotasSeguidas = 4;
+    private int impactoSequenciaDerrotas = -5;
+    private int diferencaGoleada = 4;
+    private int impactoGoleada = -3;
+
+    public int getConfiancaInicial() { return confiancaInicial; }
+    public void setConfiancaInicial(int v) { this.confiancaInicial = v; }
+    public int getLimiteAviso() { return limiteAviso; }
+    public void setLimiteAviso(int v) { this.limiteAviso = v; }
+    public int getLimiteUltimato() { return limiteUltimato; }
+    public void setLimiteUltimato(int v) { this.limiteUltimato = v; }
+    public int getPisoCarencia() { return pisoCarencia; }
+    public void setPisoCarencia(int v) { this.pisoCarencia = v; }
+    public int getCarenciaJogos() { return carenciaJogos; }
+    public void setCarenciaJogos(int v) { this.carenciaJogos = v; }
+    public int getImpactoDividaAlto() { return impactoDividaAlto; }
+    public void setImpactoDividaAlto(int v) { this.impactoDividaAlto = v; }
+    public int getImpactoDividaCritico() { return impactoDividaCritico; }
+    public void setImpactoDividaCritico(int v) { this.impactoDividaCritico = v; }
+    public int getDerrotasSeguidas() { return derrotasSeguidas; }
+    public void setDerrotasSeguidas(int v) { this.derrotasSeguidas = v; }
+    public int getImpactoSequenciaDerrotas() { return impactoSequenciaDerrotas; }
+    public void setImpactoSequenciaDerrotas(int v) { this.impactoSequenciaDerrotas = v; }
+    public int getDiferencaGoleada() { return diferencaGoleada; }
+    public void setDiferencaGoleada(int v) { this.diferencaGoleada = v; }
+    public int getImpactoGoleada() { return impactoGoleada; }
+    public void setImpactoGoleada(int v) { this.impactoGoleada = v; }
+}

@@ -10,6 +10,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PartidaRepository extends JpaRepository<PartidaEntity, Long> {
+    @Query("""
+            SELECT p FROM PartidaEntity p
+             WHERE p.finalizada = true
+               AND (p.clubeMandante.id = :clubeId OR p.clubeVisitante.id = :clubeId)
+             ORDER BY COALESCE(p.dataRealizacao, p.dataProgramada) DESC, p.id DESC
+            """)
+    List<PartidaEntity> ultimasFinalizadasDoClube(@Param("clubeId") Long clubeId,
+                                                  org.springframework.data.domain.Pageable pageable);
+
 
     List<PartidaEntity> findByEdicao(EdicaoCampeonatoEntity edicao);
 

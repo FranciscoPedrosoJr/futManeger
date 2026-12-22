@@ -1,17 +1,19 @@
 package com.futmaneger.application.usecase.diretoria;
 
+import com.futmaneger.application.evento.ConfiancaFaixaEvent;
 import com.futmaneger.application.evento.TecnicoDemitidoEvent;
+import com.futmaneger.infrastructure.persistence.entity.FaixaConfianca;
 import com.futmaneger.infrastructure.persistence.entity.MensagemDiretoriaEntity;
 import com.futmaneger.infrastructure.persistence.entity.TipoMensagemDiretoria;
 import com.futmaneger.infrastructure.persistence.jpa.MensagemDiretoriaRepository;
-import java.text.NumberFormat;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 public class MensagemDiretoriaListener {
@@ -25,17 +27,41 @@ public class MensagemDiretoriaListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void aoDemitir(TecnicoDemitidoEvent e) {
-        MensagemDiretoriaEntity msg = new MensagemDiretoriaEntity();
-        msg.setTecnicoId(e.tecnicoId());
-        msg.setClubeId(e.clubeId());
-        msg.setTemporadaId(e.temporadaId());
-        msg.setTipo(TipoMensagemDiretoria.DEMISSAO);
+        MensagemDiretoriaEntity msg = nova(e.tecnicoId(), e.clubeId(), e.temporadaId(), TipoMensagemDiretoria.DEMISSAO);
         msg.setTitulo("Seu vínculo com o " + e.clubeNome() + " foi encerrado");
-        msg.setTexto("Diretoria do " + e.clubeNome() + ": diante da dívida de " + moeda(e.divida())
-                + ", acima do limite de " + moeda(e.limiteDivida()) + ", decidimos encerrar seu vínculo.");
+        String causa = e.divida() != null
+                ? "diante da dívida de " + moeda(e.divida()) + ", acima do limite de " + moeda(e.limiteDivida())
+                : "diante dos resultados recentes e da perda de confiança da diretoria";
+        msg.setTexto("Diretoria do " + e.clubeNome() + ": " + causa + ", decidimos encerrar seu vínculo.");
         msg.setDivida(e.divida());
         msg.setLimiteDivida(e.limiteDivida());
+        msg.setConfianca(e.confianca());
         repository.save(msg);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void aoMudarFaixa(ConfiancaFaixaEvent e) {
+        boolean ultimato = e.faixa() == FaixaConfianca.ULTIMATO;
+        MensagemDiretoriaEntity msg = nova(e.tecnicoId(), e.clubeId(), e.temporadaId(),
+                ultimato ? TipoMensagemDiretoria.ULTIMATO : TipoMensagemDiretoria.AVISO);
+        msg.setTitulo(ultimato ? "Ultimato da diretoria do " + e.clubeNome() : "Aviso da diretoria do " + e.clubeNome());
+        msg.setTexto(ultimato
+                ? "Diretoria do " + e.clubeNome() + ": a confiança no seu trabalho caiu para " + e.confianca()
+                        + ". Este é o último aviso. Sem reação imediata, encerraremos seu vínculo."
+                : "Diretoria do " + e.clubeNome() + ": a confiança no seu trabalho caiu para " + e.confianca()
+                        + ". Esperamos resultados melhores e finanças sob controle.");
+        msg.setConfianca(e.confianca());
+        repository.save(msg);
+    }
+
+    private MensagemDiretoriaEntity nova(Long tecnicoId, Long clubeId, Long temporadaId, TipoMensagemDiretoria tipo) {
+        MensagemDiretoriaEntity msg = new MensagemDiretoriaEntity();
+        msg.setTecnicoId(tecnicoId);
+        msg.setClubeId(clubeId);
+        msg.setTemporadaId(temporadaId);
+        msg.setTipo(tipo);
+        return msg;
     }
 
     private String moeda(BigDecimal v) {
