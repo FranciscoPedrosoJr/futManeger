@@ -11,6 +11,8 @@ import com.futmaneger.infrastructure.persistence.jpa.EventoCalendarioRepository;
 import com.futmaneger.infrastructure.persistence.jpa.PartidaMataMataRepository;
 import com.futmaneger.infrastructure.persistence.jpa.PartidaRepository;
 import com.futmaneger.infrastructure.persistence.jpa.TemporadaJpaRepository;
+import com.futmaneger.application.evento.TemporadaFinalizadaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,17 +24,20 @@ public class FinalizarTemporadaUseCase {
     private final EventoCalendarioRepository eventoRepository;
     private final PartidaRepository partidaRepository;
     private final PartidaMataMataRepository partidaMataMataRepository;
+    private final ApplicationEventPublisher publisher;
 
     public FinalizarTemporadaUseCase(TemporadaJpaRepository temporadaRepository,
                                      GerarPreClassificadosService gerarPreClassificadosService,
                                      EventoCalendarioRepository eventoRepository,
                                      PartidaRepository partidaRepository,
-                                     PartidaMataMataRepository partidaMataMataRepository) {
+                                     PartidaMataMataRepository partidaMataMataRepository,
+                                     ApplicationEventPublisher publisher) {
         this.temporadaRepository = temporadaRepository;
         this.gerarPreClassificadosService = gerarPreClassificadosService;
         this.eventoRepository = eventoRepository;
         this.partidaRepository = partidaRepository;
         this.partidaMataMataRepository = partidaMataMataRepository;
+        this.publisher = publisher;
     }
 
     /**
@@ -63,6 +68,7 @@ public class FinalizarTemporadaUseCase {
         gerarPreClassificadosService.gerar(temporada);
 
         TemporadaEntity salva = temporadaRepository.save(temporada);
+        publisher.publishEvent(new TemporadaFinalizadaEvent(salva.getId()));
         return TemporadaMapper.toResponse(salva);
     }
 

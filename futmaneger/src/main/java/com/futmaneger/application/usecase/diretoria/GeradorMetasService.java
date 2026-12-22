@@ -49,13 +49,15 @@ public class GeradorMetasService {
     private final FaseCampeonatoRepository faseRepository;
     private final ForcaClubeService forcaService;
     private final DiretoriaProperties props;
+    private final GeradorMetaGeralService geradorMetaGeral;
     private final ApplicationEventPublisher publisher;
 
     public GeradorMetasService(MetaCampeonatoRepository metaRepository, TemporadaJpaRepository temporadaRepository,
                                ClubeJpaRepository clubeRepository, ClubeParticipanteRepository participanteRepository,
                                ParticipanteFaseRepository participanteFaseRepository,
                                FaseCampeonatoRepository faseRepository, ForcaClubeService forcaService,
-                               DiretoriaProperties props, ApplicationEventPublisher publisher) {
+                               DiretoriaProperties props, GeradorMetaGeralService geradorMetaGeral,
+                               ApplicationEventPublisher publisher) {
         this.metaRepository = metaRepository;
         this.temporadaRepository = temporadaRepository;
         this.clubeRepository = clubeRepository;
@@ -64,6 +66,7 @@ public class GeradorMetasService {
         this.faseRepository = faseRepository;
         this.forcaService = forcaService;
         this.props = props;
+        this.geradorMetaGeral = geradorMetaGeral;
         this.publisher = publisher;
     }
 
@@ -110,6 +113,7 @@ public class GeradorMetasService {
     }
 
     private void cancelarAbertas(Long tecnicoId, Long clubeIdPreservado) {
+        geradorMetaGeral.cancelarAbertas(tecnicoId, clubeIdPreservado);
         for (MetaCampeonatoEntity meta : metaRepository.findByTecnicoIdAndStatus(tecnicoId, StatusMeta.EM_ANDAMENTO)) {
             if (!meta.getClubeId().equals(clubeIdPreservado)) {
                 meta.setStatus(StatusMeta.CANCELADA);
@@ -135,6 +139,7 @@ public class GeradorMetasService {
             metaRepository.save(meta);
             linhas.add(edicao.getCampeonato().getNome() + ": " + meta.getAlvo().getDescricao());
         }
+        geradorMetaGeral.gerar(clube, temporada).ifPresent(linhas::add);
         if (!linhas.isEmpty()) {
             publisher.publishEvent(new MetasGeradasEvent(tecnicoId, clube.getId(), clube.getNome(),
                     temporada.getId(), linhas));

@@ -10,5 +10,7 @@ public interface TemporadaJpaRepository extends JpaRepository<TemporadaEntity, L
 
     boolean existsByAno(Integer ano);
 
+    Optional<TemporadaEntity> findFirstByAnoLessThanOrderByAnoDesc(Integer ano);
+
     Optional<TemporadaEntity> findFirstByEstadoOrderByAnoDesc(TemporadaEntity.EstadoTemporada estado);
 }

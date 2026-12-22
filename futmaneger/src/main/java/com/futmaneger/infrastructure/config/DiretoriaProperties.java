@@ -27,6 +27,14 @@ public class DiretoriaProperties {
     /** Impacto base de uma meta, multiplicado pelo peso da abrangencia do campeonato. */
     private int impactoMetaCumprida = 3;
     private int impactoMetaFalhou = -3;
+    /** Evolucao exigida na forca media do elenco na meta geral de elenco. */
+    private double evolucaoElenco = 2.0;
+    /** Parte do valor do elenco que serve de arrecadacao de referencia na primeira temporada. */
+    private double fatorArrecadacaoBase = 0.10;
+    private int impactoMetaGeralCumprida = 5;
+    private int impactoMetaGeralFalhou = -5;
+    /** Maximo de clubes oferecidos ao tecnico demitido. */
+    private int maxOpcoesClube = 5;
 
     public int getConfiancaInicial() { return confiancaInicial; }
     public void setConfiancaInicial(int v) { this.confiancaInicial = v; }
@@ -64,6 +72,16 @@ public class DiretoriaProperties {
     public void setImpactoMetaCumprida(int v) { this.impactoMetaCumprida = v; }
     public int getImpactoMetaFalhou() { return impactoMetaFalhou; }
     public void setImpactoMetaFalhou(int v) { this.impactoMetaFalhou = v; }
+    public double getEvolucaoElenco() { return evolucaoElenco; }
+    public void setEvolucaoElenco(double v) { this.evolucaoElenco = v; }
+    public double getFatorArrecadacaoBase() { return fatorArrecadacaoBase; }
+    public void setFatorArrecadacaoBase(double v) { this.fatorArrecadacaoBase = v; }
+    public int getImpactoMetaGeralCumprida() { return impactoMetaGeralCumprida; }
+    public void setImpactoMetaGeralCumprida(int v) { this.impactoMetaGeralCumprida = v; }
+    public int getImpactoMetaGeralFalhou() { return impactoMetaGeralFalhou; }
+    public void setImpactoMetaGeralFalhou(int v) { this.impactoMetaGeralFalhou = v; }
+    public int getMaxOpcoesClube() { return maxOpcoesClube; }
+    public void setMaxOpcoesClube(int v) { this.maxOpcoesClube = v; }
     public int getImpactoGoleada() { return impactoGoleada; }
     public void setImpactoGoleada(int v) { this.impactoGoleada = v; }
 }

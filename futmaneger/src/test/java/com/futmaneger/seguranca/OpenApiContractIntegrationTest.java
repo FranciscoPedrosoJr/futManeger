@@ -94,6 +94,28 @@ class OpenApiContractIntegrationTest {
     }
 
     @Test
+    void snapshotEstaticoDocumentaAsRotasDaDiretoria() throws Exception {
+        ClassPathResource resource = new ClassPathResource("doc/openapi.json");
+        JsonNode openApi = objectMapper.readTree(resource.getInputStream());
+
+        assertThat(openApi.at("/paths/~1diretoria~1metas/get/responses/200/content/*~1*/schema/$ref").asText())
+                .isEqualTo("#/components/schemas/MetasDiretoriaResponseDTO");
+        assertThat(openApi.at("/paths/~1diretoria~1confianca/get/responses/200/content/*~1*/schema/$ref").asText())
+                .isEqualTo("#/components/schemas/ConfiancaResponseDTO");
+        assertThat(openApi.at("/paths/~1diretoria~1mensagens/get/parameters/0/name").asText())
+                .isEqualTo("apenasNaoLidas");
+        assertThat(openApi.at("/paths/~1diretoria~1mensagens~1{id}~1lida/patch/responses/404/$ref").asText())
+                .isEqualTo("#/components/responses/NotFound");
+        assertThat(openApi.at("/paths/~1diretoria~1clubes-disponiveis/get/responses/403/$ref").asText())
+                .isEqualTo("#/components/responses/Forbidden");
+        assertThat(openApi.at("/paths/~1diretoria~1clube/post/requestBody/content/application~1json/schema/$ref")
+                .asText()).isEqualTo("#/components/schemas/EscolherClubeRequestDTO");
+        assertThat(openApi.at("/components/schemas/EscolherClubeRequestDTO/required").toString())
+                .contains("clubeId");
+        assertThat(openApi.at("/components/schemas/MensagemDiretoriaResponseDTO/properties/tipo/enum").toString())
+                .contains("METAS_TEMPORADA", "AVISO", "ULTIMATO", "DEMISSAO", "META_CUMPRIDA", "META_FALHOU");
+    }
+    @Test
     void snapshotEstaticoDocumentaDisponibilidadeEPosicoesCanonicas() throws Exception {
         ClassPathResource resource = new ClassPathResource("doc/openapi.json");
         JsonNode openApi = objectMapper.readTree(resource.getInputStream());

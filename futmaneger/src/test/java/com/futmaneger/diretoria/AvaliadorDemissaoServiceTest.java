@@ -62,7 +62,8 @@ class AvaliadorDemissaoServiceTest {
 
     private AvaliadorDemissaoService avaliador(RegraDemissao... regras) {
         return new AvaliadorDemissaoService(List.of(regras), clubeRepository,
-                mock(EdicaoCampeonatoRepository.class), mock(ClubeParticipanteRepository.class), temporadas,
+                mock(EdicaoCampeonatoRepository.class), mock(ClubeParticipanteRepository.class),
+                mock(com.futmaneger.application.usecase.diretoria.AvaliadorMetaGeralService.class), temporadas,
                 mock(EndividamentoService.class), confianca, desvincular, publisher);
     }
 

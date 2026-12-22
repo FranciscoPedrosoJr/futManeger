@@ -15,6 +15,12 @@ import com.futmaneger.infrastructure.persistence.entity.ClubeParticipanteEntity;
 import com.futmaneger.infrastructure.persistence.entity.ConfiancaTecnicoEntity;
 import com.futmaneger.infrastructure.persistence.entity.EdicaoCampeonatoEntity;
 import com.futmaneger.infrastructure.persistence.entity.MetaCampeonatoEntity;
+import com.futmaneger.infrastructure.persistence.entity.MetaGeralEntity;
+import com.futmaneger.infrastructure.persistence.entity.TipoMetaGeral;
+import com.futmaneger.infrastructure.persistence.entity.TransacaoFinanceiraEntity;
+import com.futmaneger.infrastructure.persistence.jpa.MetaGeralRepository;
+import com.futmaneger.infrastructure.persistence.jpa.TransacaoFinanceiraRepository;
+import com.futmaneger.application.evento.TemporadaFinalizadaEvent;
 import com.futmaneger.infrastructure.persistence.entity.PartidaMataMataEntity;
 import com.futmaneger.infrastructure.persistence.jpa.PartidaMataMataRepository;
 import com.futmaneger.infrastructure.persistence.entity.StatusMeta;
@@ -61,6 +67,8 @@ class MetasIntegrationTest {
     @Autowired private ConfiancaTecnicoRepository confiancaRepository;
     @Autowired private ApplicationEventPublisher publisher;
     @Autowired private PartidaMataMataRepository mataMataRepository;
+    @Autowired private MetaGeralRepository metaGeralRepository;
+    @Autowired private TransacaoFinanceiraRepository transacaoRepository;
 
     private ClubeEntity forte;
     private ClubeEntity medio;
@@ -250,5 +258,56 @@ class MetasIntegrationTest {
         publisher.publishEvent(new EdicaoEncerradaEvent(copaId, forte.getId(), medio.getId()));
 
         assertThat(metaRepository.findById(meta.getId()).orElseThrow().getStatus()).isEqualTo(StatusMeta.CUMPRIDA);
+    }
+
+    private MetaGeralEntity metaGeralDe(ClubeEntity clube) {
+        return metaGeralRepository.findAll().stream()
+                .filter(m -> m.getClubeId().equals(clube.getId())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void metaGeralDeElencoParaClubeAbaixoDaMedianaEDeArrecadacaoParaOsDemais() {
+        fraco = comTecnico(fraco, "fraco4@metas.com");
+        forte = comTecnico(forte, "forte5@metas.com");
+
+        publisher.publishEvent(new TemporadaIniciadaEvent(temporada.getId()));
+
+        MetaGeralEntity doFraco = metaGeralDe(fraco);
+        assertThat(doFraco.getTipo()).isEqualTo(TipoMetaGeral.ELENCO);
+        assertThat(doFraco.getValorBase()).isEqualByComparingTo("50.00");
+        assertThat(doFraco.getValorAlvo()).isEqualByComparingTo("52.00");
+        assertThat(metaGeralDe(forte).getTipo()).isEqualTo(TipoMetaGeral.ARRECADACAO);
+    }
+
+    @Test
+    void metaGeralDeArrecadacaoECumpridaQuandoASomaDeReceitasSuperaOAlvo() {
+        forte = comTecnico(forte, "forte6@metas.com");
+        publisher.publishEvent(new TemporadaIniciadaEvent(temporada.getId()));
+        TransacaoFinanceiraEntity receita = new TransacaoFinanceiraEntity();
+        receita.setClubeId(forte.getId());
+        receita.setTemporadaId(temporada.getId());
+        receita.setValor(new BigDecimal("1000"));
+        receita.setData(java.time.LocalDateTime.now());
+        transacaoRepository.save(receita);
+
+        publisher.publishEvent(new TemporadaFinalizadaEvent(temporada.getId()));
+
+        assertThat(metaGeralDe(forte).getStatus()).isEqualTo(StatusMeta.CUMPRIDA);
+        ConfiancaTecnicoEntity confianca = confiancaRepository
+                .findByTecnicoIdAndClubeId(forte.getTecnico().getId(), forte.getId()).orElseThrow();
+        assertThat(confianca.getValor()).isEqualTo(65);
+    }
+
+    @Test
+    void metaGeralDeElencoFalhaQuandoAForcaNaoEvolui() {
+        fraco = comTecnico(fraco, "fraco5@metas.com");
+        publisher.publishEvent(new TemporadaIniciadaEvent(temporada.getId()));
+
+        publisher.publishEvent(new TemporadaFinalizadaEvent(temporada.getId()));
+
+        assertThat(metaGeralDe(fraco).getStatus()).isEqualTo(StatusMeta.FALHOU);
+        ConfiancaTecnicoEntity confianca = confiancaRepository
+                .findByTecnicoIdAndClubeId(fraco.getTecnico().getId(), fraco.getId()).orElseThrow();
+        assertThat(confianca.getValor()).isEqualTo(55);
     }
 }

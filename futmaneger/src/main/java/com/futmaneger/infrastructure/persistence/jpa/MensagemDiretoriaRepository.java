@@ -6,4 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MensagemDiretoriaRepository extends JpaRepository<MensagemDiretoriaEntity, Long> {
     List<MensagemDiretoriaEntity> findByTecnicoIdOrderByCriadaEmDescIdDesc(Long tecnicoId);
+
+    List<MensagemDiretoriaEntity> findByTecnicoIdAndLidaFalseOrderByCriadaEmDescIdDesc(Long tecnicoId);
+
+    java.util.Optional<MensagemDiretoriaEntity> findByIdAndTecnicoId(Long id, Long tecnicoId);
 }

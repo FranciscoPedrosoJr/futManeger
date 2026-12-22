@@ -10,5 +10,8 @@ public interface MetaCampeonatoRepository extends JpaRepository<MetaCampeonatoEn
 
     List<MetaCampeonatoEntity> findByEdicaoIdAndClubeIdAndStatus(Long edicaoId, Long clubeId, StatusMeta status);
 
+    List<MetaCampeonatoEntity> findByTecnicoIdAndClubeIdAndTemporadaIdAndStatusNot(
+            Long tecnicoId, Long clubeId, Long temporadaId, StatusMeta status);
+
     List<MetaCampeonatoEntity> findByTecnicoIdAndStatus(Long tecnicoId, StatusMeta status);
 }

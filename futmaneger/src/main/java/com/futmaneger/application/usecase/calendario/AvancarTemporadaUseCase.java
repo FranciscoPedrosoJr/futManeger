@@ -1,6 +1,7 @@
 package com.futmaneger.application.usecase.calendario;
 
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
+import com.futmaneger.application.usecase.diretoria.PosDemissaoService;
 import com.futmaneger.application.dto.AvancoTemporadaResponseDTO;
 import com.futmaneger.application.dto.ResultadoPartidaResumoDTO;
 import com.futmaneger.application.dto.SimulacaoResponseDTO;
@@ -38,6 +39,7 @@ public class AvancarTemporadaUseCase {
     private final ProcessadorEventoCalendarioService processador;
     private final ConsultarCalendarioUseCase consultarCalendario;
     private final ClubeDoUsuarioService clubeDoUsuarioService;
+    private final PosDemissaoService posDemissao;
     private final CalendarioProperties calendarioProperties;
 
     public AvancarTemporadaUseCase(TemporadaJpaRepository temporadaRepository,
@@ -46,6 +48,7 @@ public class AvancarTemporadaUseCase {
                                    ProcessadorEventoCalendarioService processador,
                                    ConsultarCalendarioUseCase consultarCalendario,
                                    ClubeDoUsuarioService clubeDoUsuarioService,
+                                   PosDemissaoService posDemissao,
                                    CalendarioProperties calendarioProperties) {
         this.temporadaRepository = temporadaRepository;
         this.eventoRepository = eventoRepository;
@@ -53,6 +56,7 @@ public class AvancarTemporadaUseCase {
         this.processador = processador;
         this.consultarCalendario = consultarCalendario;
         this.clubeDoUsuarioService = clubeDoUsuarioService;
+        this.posDemissao = posDemissao;
         this.calendarioProperties = calendarioProperties;
     }
 
@@ -69,9 +73,7 @@ public class AvancarTemporadaUseCase {
         }
 
         ClubeEntity clubeUsuario = clubeDoUsuarioService.obterClubeDoUsuarioAutenticado()
-                .orElseThrow(() -> new DadosInvalidosException(
-                        "O técnico autenticado não está vinculado a nenhum clube. "
-                                + "Vincule-o a um clube para avançar a temporada"));
+                .orElseThrow(() -> semClube());
 
         List<ResultadoPartidaResumoDTO> resultados = new ArrayList<>();
 
@@ -166,5 +168,16 @@ public class AvancarTemporadaUseCase {
 
     private String mensagemDe(RuntimeException e) {
         return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+    }
+
+    private DadosInvalidosException semClube() {
+        var demissao = clubeDoUsuarioService.obterTecnicoIdAutenticado().flatMap(posDemissao::pendente);
+        if (demissao.isPresent()) {
+            return new DadosInvalidosException("Você foi demitido do " + demissao.get().getClubeNome()
+                    + ". Escolha um novo clube em GET /diretoria/clubes-disponiveis e confirme em "
+                    + "POST /diretoria/clube antes de avançar a temporada");
+        }
+        return new DadosInvalidosException("O técnico autenticado não está vinculado a nenhum clube. "
+                + "Vincule-o a um clube para avançar a temporada");
     }
 }

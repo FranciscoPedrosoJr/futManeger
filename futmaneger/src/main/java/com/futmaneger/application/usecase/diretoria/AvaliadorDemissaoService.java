@@ -4,6 +4,7 @@ import com.futmaneger.application.evento.EdicaoEncerradaEvent;
 import com.futmaneger.application.evento.PartidaFinalizadaEvent;
 import com.futmaneger.application.evento.RodadaConcluidaEvent;
 import com.futmaneger.application.evento.TecnicoDemitidoEvent;
+import com.futmaneger.application.evento.TemporadaFinalizadaEvent;
 import com.futmaneger.application.usecase.financeiro.EndividamentoService;
 import com.futmaneger.application.usecase.vinculo.DesvincularTecnicoDoClubeUseCase;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
@@ -37,6 +38,7 @@ public class AvaliadorDemissaoService {
     private final ClubeJpaRepository clubeRepository;
     private final EdicaoCampeonatoRepository edicaoRepository;
     private final ClubeParticipanteRepository participanteRepository;
+    private final AvaliadorMetaGeralService avaliadorMetaGeral;
     private final TemporadaJpaRepository temporadaRepository;
     private final EndividamentoService endividamentoService;
     private final ConfiancaService confiancaService;
@@ -46,6 +48,7 @@ public class AvaliadorDemissaoService {
     public AvaliadorDemissaoService(List<RegraDemissao> regras, ClubeJpaRepository clubeRepository,
                                     EdicaoCampeonatoRepository edicaoRepository,
                                     ClubeParticipanteRepository participanteRepository,
+                                    AvaliadorMetaGeralService avaliadorMetaGeral,
                                     TemporadaJpaRepository temporadaRepository,
                                     EndividamentoService endividamentoService,
                                     ConfiancaService confiancaService,
@@ -55,6 +58,7 @@ public class AvaliadorDemissaoService {
         this.clubeRepository = clubeRepository;
         this.edicaoRepository = edicaoRepository;
         this.participanteRepository = participanteRepository;
+        this.avaliadorMetaGeral = avaliadorMetaGeral;
         this.temporadaRepository = temporadaRepository;
         this.endividamentoService = endividamentoService;
         this.confiancaService = confiancaService;
@@ -69,7 +73,7 @@ public class AvaliadorDemissaoService {
         for (Long clubeId : evento.clubeIds()) {
             comTecnico(clubeId).ifPresent(clube -> {
                 ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), evento.rodadaNumero(),
-                        temporadaId, null, null, () -> endividamentoService.calcular(clube));
+                        temporadaId, null, null, null, () -> endividamentoService.calcular(clube));
                 avaliar(clube, ctx);
             });
         }
@@ -82,7 +86,7 @@ public class AvaliadorDemissaoService {
         for (Long clubeId : List.of(evento.mandanteId(), evento.visitanteId())) {
             comTecnico(clubeId).ifPresent(clube -> {
                 confiancaService.registrarJogo(clube.getTecnico().getId(), clube.getId());
-                ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), 0, temporadaId, evento, null,
+                ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), 0, temporadaId, evento, null, null,
                         () -> endividamentoService.calcular(clube));
                 avaliar(clube, ctx);
             });
@@ -97,9 +101,21 @@ public class AvaliadorDemissaoService {
                 participanteRepository.findByEdicao(edicao).forEach(p ->
                         comTecnico(p.getClube().getId()).ifPresent(clube -> {
                             ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), 0, temporadaId,
-                                    null, evento, () -> endividamentoService.calcular(clube));
+                                    null, evento, null, () -> endividamentoService.calcular(clube));
                             avaliar(clube, ctx);
                         })));
+    }
+
+    @EventListener
+    @Transactional
+    public void aoFinalizarTemporada(TemporadaFinalizadaEvent evento) {
+        for (Long clubeId : avaliadorMetaGeral.clubesComMetaAberta(evento.temporadaId())) {
+            comTecnico(clubeId).ifPresent(clube -> {
+                ContextoAvaliacao ctx = new ContextoAvaliacao(null, 0, evento.temporadaId(), null, null,
+                        evento, () -> endividamentoService.calcular(clube));
+                avaliar(clube, ctx);
+            });
+        }
     }
 
     private Optional<ClubeEntity> comTecnico(Long clubeId) {

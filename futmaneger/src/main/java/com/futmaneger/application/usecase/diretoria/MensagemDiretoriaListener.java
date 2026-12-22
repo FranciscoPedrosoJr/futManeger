@@ -2,6 +2,7 @@ package com.futmaneger.application.usecase.diretoria;
 
 import com.futmaneger.application.evento.ConfiancaFaixaEvent;
 import com.futmaneger.application.evento.MetaAvaliadaEvent;
+import com.futmaneger.application.evento.MetaGeralAvaliadaEvent;
 import com.futmaneger.application.evento.MetasGeradasEvent;
 import com.futmaneger.application.evento.TecnicoDemitidoEvent;
 import com.futmaneger.infrastructure.persistence.entity.FaixaConfianca;
@@ -75,6 +76,17 @@ public class MensagemDiretoriaListener {
         msg.setTitulo(e.cumprida() ? "Meta cumprida: " + e.campeonato() : "Meta não cumprida: " + e.campeonato());
         msg.setTexto("Diretoria do " + e.clubeNome() + ": a meta de " + e.alvo().getDescricao() + " no "
                 + e.campeonato() + (e.cumprida() ? " foi cumprida. Parabéns." : " não foi cumprida."));
+        repository.save(msg);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void aoAvaliarMetaGeral(MetaGeralAvaliadaEvent e) {
+        MensagemDiretoriaEntity msg = nova(e.tecnicoId(), e.clubeId(), e.temporadaId(),
+                e.cumprida() ? TipoMensagemDiretoria.META_CUMPRIDA : TipoMensagemDiretoria.META_FALHOU);
+        msg.setTitulo(e.cumprida() ? "Meta geral cumprida" : "Meta geral não cumprida");
+        msg.setTexto("Diretoria do " + e.clubeNome() + ": a meta geral da temporada, " + e.tipo().getDescricao()
+                + (e.cumprida() ? ", foi cumprida." : ", não foi cumprida."));
         repository.save(msg);
     }
 
