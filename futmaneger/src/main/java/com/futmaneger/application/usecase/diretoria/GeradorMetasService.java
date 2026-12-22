@@ -172,10 +172,7 @@ public class GeradorMetasService {
         int faixa = relativa < props.getPercentilTitulo() ? 0
                 : relativa < props.getPercentilAlto() ? 1
                 : relativa < props.getPercentilMedio() ? 2 : 3;
-        AlvoMeta[] opcoes = mataMata
-                ? new AlvoMeta[]{AlvoMeta.TITULO, AlvoMeta.SEMIFINAL, AlvoMeta.QUARTAS, AlvoMeta.PRIMEIRA_FASE}
-                : new AlvoMeta[]{AlvoMeta.TITULO, AlvoMeta.TOP_4, AlvoMeta.MEIO_TABELA, AlvoMeta.EVITAR_ZONA_BAIXA};
-        return opcoes[faixa];
+        return (mataMata ? props.getAlvosMataMata() : props.getAlvosPontosCorridos()).get(faixa);
     }
 
     /** Em copas com entrada em fase avancada, a meta nao pode ser algo que o clube ja tem garantido. */

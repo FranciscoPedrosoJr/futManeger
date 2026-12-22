@@ -71,11 +71,11 @@ public class AvaliadorDemissaoService {
     public void aoConcluirRodada(RodadaConcluidaEvent evento) {
         Long temporadaId = temporadaAtual();
         for (Long clubeId : evento.clubeIds()) {
-            comTecnico(clubeId).ifPresent(clube -> {
+            comTecnico(clubeId).ifPresent(clube -> isolado(clube, () -> {
                 ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), evento.rodadaNumero(),
                         temporadaId, null, null, null, () -> endividamentoService.calcular(clube));
                 avaliar(clube, ctx);
-            });
+            }));
         }
     }
 
@@ -84,12 +84,12 @@ public class AvaliadorDemissaoService {
     public void aoFinalizarPartida(PartidaFinalizadaEvent evento) {
         Long temporadaId = temporadaAtual();
         for (Long clubeId : List.of(evento.mandanteId(), evento.visitanteId())) {
-            comTecnico(clubeId).ifPresent(clube -> {
+            comTecnico(clubeId).ifPresent(clube -> isolado(clube, () -> {
                 confiancaService.registrarJogo(clube.getTecnico().getId(), clube.getId());
                 ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), 0, temporadaId, evento, null, null,
                         () -> endividamentoService.calcular(clube));
                 avaliar(clube, ctx);
-            });
+            }));
         }
     }
 
@@ -99,22 +99,35 @@ public class AvaliadorDemissaoService {
         Long temporadaId = temporadaAtual();
         edicaoRepository.findById(evento.edicaoId()).ifPresent(edicao ->
                 participanteRepository.findByEdicao(edicao).forEach(p ->
-                        comTecnico(p.getClube().getId()).ifPresent(clube -> {
+                        comTecnico(p.getClube().getId()).ifPresent(clube -> isolado(clube, () -> {
                             ContextoAvaliacao ctx = new ContextoAvaliacao(evento.edicaoId(), 0, temporadaId,
                                     null, evento, null, () -> endividamentoService.calcular(clube));
                             avaliar(clube, ctx);
-                        })));
+                        }))));
     }
 
     @EventListener
     @Transactional
     public void aoFinalizarTemporada(TemporadaFinalizadaEvent evento) {
         for (Long clubeId : avaliadorMetaGeral.clubesComMetaAberta(evento.temporadaId())) {
-            comTecnico(clubeId).ifPresent(clube -> {
+            comTecnico(clubeId).ifPresent(clube -> isolado(clube, () -> {
                 ContextoAvaliacao ctx = new ContextoAvaliacao(null, 0, evento.temporadaId(), null, null,
                         evento, () -> endividamentoService.calcular(clube));
                 avaliar(clube, ctx);
-            });
+            }));
+        }
+    }
+
+    /**
+     * Uma falha ao avaliar um clube nao pode desfazer a partida, a rodada ou a temporada que originou o fato.
+     * Por isso o erro e registrado e a simulacao segue. Isso cobre falhas de logica; um erro de persistencia
+     * ainda marca a transacao para rollback.
+     */
+    private void isolado(ClubeEntity clube, Runnable acao) {
+        try {
+            acao.run();
+        } catch (RuntimeException e) {
+            log.error("Falha ao avaliar a diretoria do clube {}", clube.getId(), e);
         }
     }
 

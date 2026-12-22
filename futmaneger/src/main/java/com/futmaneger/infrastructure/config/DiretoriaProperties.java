@@ -1,5 +1,7 @@
 package com.futmaneger.infrastructure.config;
 
+import com.futmaneger.infrastructure.persistence.entity.AlvoMeta;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +23,11 @@ public class DiretoriaProperties {
     private double percentilTitulo = 0.10;
     private double percentilAlto = 0.30;
     private double percentilMedio = 0.60;
+    /** Alvo de cada faixa de percentil, da mais forte para a mais fraca (4 itens). */
+    private List<AlvoMeta> alvosPontosCorridos =
+            List.of(AlvoMeta.TITULO, AlvoMeta.TOP_4, AlvoMeta.MEIO_TABELA, AlvoMeta.EVITAR_ZONA_BAIXA);
+    private List<AlvoMeta> alvosMataMata =
+            List.of(AlvoMeta.TITULO, AlvoMeta.SEMIFINAL, AlvoMeta.QUARTAS, AlvoMeta.PRIMEIRA_FASE);
     private int topPontosCorridos = 4;
     private double fracaoMeioTabela = 0.5;
     private double fracaoZonaBaixa = 0.25;
@@ -62,6 +69,25 @@ public class DiretoriaProperties {
     public void setPercentilAlto(double v) { this.percentilAlto = v; }
     public double getPercentilMedio() { return percentilMedio; }
     public void setPercentilMedio(double v) { this.percentilMedio = v; }
+    public List<AlvoMeta> getAlvosPontosCorridos() { return alvosPontosCorridos; }
+    public void setAlvosPontosCorridos(List<AlvoMeta> v) {
+        this.alvosPontosCorridos = validar(v, List.of(AlvoMeta.TITULO, AlvoMeta.TOP_4, AlvoMeta.MEIO_TABELA,
+                AlvoMeta.EVITAR_ZONA_BAIXA), "alvos-pontos-corridos");
+    }
+    public List<AlvoMeta> getAlvosMataMata() { return alvosMataMata; }
+    public void setAlvosMataMata(List<AlvoMeta> v) {
+        this.alvosMataMata = validar(v, List.of(AlvoMeta.TITULO, AlvoMeta.SEMIFINAL, AlvoMeta.QUARTAS,
+                AlvoMeta.PRIMEIRA_FASE), "alvos-mata-mata");
+    }
+
+    private static List<AlvoMeta> validar(List<AlvoMeta> alvos, List<AlvoMeta> permitidos, String propriedade) {
+        if (alvos == null || alvos.size() != 4 || !permitidos.containsAll(alvos)) {
+            throw new IllegalArgumentException("futmaneger.diretoria." + propriedade
+                    + " exige 4 alvos entre " + permitidos);
+        }
+        return List.copyOf(alvos);
+    }
+
     public int getTopPontosCorridos() { return topPontosCorridos; }
     public void setTopPontosCorridos(int v) { this.topPontosCorridos = v; }
     public double getFracaoMeioTabela() { return fracaoMeioTabela; }

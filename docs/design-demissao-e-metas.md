@@ -259,6 +259,9 @@ Pacotes: eventos em `application/evento`, regras e serviços em `application/use
 - **Meta de campeonato em copas com fases configuradas:** quando a meta nasce garantida pela fase de entrada, ela é trocada por "passar da primeira fase" (ou título, se o clube entra na final).
 - **Edições adicionadas depois do início:** não geram metas, porque o sistema só permite adicionar campeonatos com a temporada aguardando início.
 - **Metas canceladas e retorno ao mesmo clube:** metas `CANCELADA` não são reativadas se o técnico voltar ao mesmo clube na mesma temporada.
+- **Isolamento de falhas (seção 11).** `AvaliadorDemissaoService` trata o erro de cada regra e também de cada clube avaliado (registro de jogo, aplicação na confiança e demissão). O erro é registrado em log e a simulação segue. `ConfiancaService.registrarJogo` e `aplicar` não abrem transação própria, para que uma falha de lógica nelas não marque a transação da simulação para rollback. Um erro de persistência (banco) continua desfazendo a transação.
+- **Alvos por faixa em properties (seção 8).** `futmaneger.diretoria.alvos-pontos-corridos` e `futmaneger.diretoria.alvos-mata-mata` recebem 4 alvos, da faixa mais forte para a mais fraca. A configuração é validada na carga: exige 4 itens e recusa alvos de outro formato de campeonato.
+- **`.kiro/steering/api-contract.md`.** O arquivo não existe neste repositório. O `docs/api-contract.md` é o contrato que o desenho pede para copiar ao steering do front, então a cópia fica a cargo do repositório do front.
 - **Vínculos anteriores à funcionalidade:** não têm registro de confiança até o primeiro impacto. `GET /diretoria/confianca` devolve o valor inicial, sem histórico.
 
 ### 12.4 Valores padrão (`futmaneger.diretoria.*`)
@@ -269,7 +272,7 @@ Estes valores não passaram por teste de balanceamento. Ajuste-os pelas properti
 |---|---|
 | Confiança | inicial 60, aviso abaixo de 40, ultimato abaixo de 20, piso da carência 15, carência de 5 jogos |
 | Regras | dívida `ALTO` -2 e `CRITICO` -10; 4 derrotas seguidas, impacto -5; goleada com 4 gols de diferença, impacto -3 |
-| Metas de campeonato | faixas de percentil 10%, 30% e 60%; top 4; impacto ±3 vezes o peso da abrangência (1 a 4) |
+| Metas de campeonato | faixas de percentil 10%, 30% e 60%; alvos por faixa configuráveis (pontos corridos: título, top 4, meio da tabela, evitar zona baixa; mata-mata: título, semifinal, quartas, primeira fase); top 4; impacto ±3 vezes o peso da abrangência (1 a 4) |
 | Meta geral | elenco +2 de força média; arrecadação-base 10% do valor do elenco; impacto ±5 |
 | Pós-demissão | até 5 clubes oferecidos |
 

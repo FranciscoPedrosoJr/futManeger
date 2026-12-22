@@ -682,7 +682,7 @@ Somente clubes com técnico vinculado recebem metas. Todas as rotas `/diretoria/
   400 se não há demissão pendente, se o técnico já tem clube ou se o clube não está entre as opções.
   Como `/vinculo/**` é exclusivo de `ADMIN`, esta é a rota que o técnico demitido usa para voltar ao jogo.
 `futmaneger.diretoria.*` no `application.properties` ajusta confiança inicial, limites de aviso e ultimato,
-carência, impactos, faixas de meta e quantidade de opções.
+carência, impactos, faixas e alvos de meta (`alvos-pontos-corridos` e `alvos-mata-mata`) e quantidade de opções.
 ---
 ## Tabela de endpoints (referência rápida)
 

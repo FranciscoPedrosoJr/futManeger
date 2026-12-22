@@ -132,4 +132,22 @@ class AvaliadorDemissaoServiceTest {
 
         verify(publisher).publishEvent(any(TecnicoDemitidoEvent.class));
     }
+
+    @Test
+    void falhaAoAplicarConfiancaNaoPropagaParaQuemPublicouOEvento() {
+        when(confianca.aplicar(any(), any(), any())).thenThrow(new IllegalStateException("erro"));
+
+        org.assertj.core.api.Assertions.assertThatCode(
+                () -> avaliador((c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA)).doesNotThrowAnyException();
+
+        verify(publisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void falhaAoRegistrarJogoNaoPropagaParaQuemPublicouOEvento() {
+        org.mockito.Mockito.doThrow(new IllegalStateException("erro")).when(confianca).registrarJogo(7L, 1L);
+
+        org.assertj.core.api.Assertions.assertThatCode(
+                () -> avaliador((c, ctx) -> List.of(impacto)).aoFinalizarPartida(PARTIDA)).doesNotThrowAnyException();
+    }
 }

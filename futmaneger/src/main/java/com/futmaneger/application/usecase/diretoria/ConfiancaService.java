@@ -50,14 +50,13 @@ public class ConfiancaService {
         criar(evento.tecnicoId(), evento.clubeId());
     }
 
-    @Transactional
     public void registrarJogo(Long tecnicoId, Long clubeId) {
         ConfiancaTecnicoEntity c = obterOuCriar(tecnicoId, clubeId);
         c.setJogosDesdeVinculo(c.getJogosDesdeVinculo() + 1);
         confiancaRepository.save(c);
     }
 
-    @Transactional
+    // Sem @Transactional proprio: roda na transacao do avaliador, que isola falhas de logica sem marcar rollback.
     public Resultado aplicar(ClubeEntity clube, Long temporadaId, List<ImpactoConfianca> impactos) {
         Long tecnicoId = clube.getTecnico().getId();
         ConfiancaTecnicoEntity c = obterOuCriar(tecnicoId, clube.getId());
