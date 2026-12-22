@@ -1,6 +1,6 @@
 # Desenho: demissão do técnico, metas e confiança da diretoria
 
-Status: proposta para revisão. Nada deste documento foi implementado.
+Status: implementado nas quatro etapas do plano (seção 10) na branch `87-demissao`. A seção 12 registra o que foi feito e onde a implementação se afasta deste desenho.
 
 ## 1. Objetivo
 
@@ -165,7 +165,7 @@ então é preciso um fluxo de escolha de novo clube.
 - A escolha usa o fluxo de vínculo existente. `VincularTecnicoAoClubeUseCase` continua responsável por vincular e dispara `TecnicoVinculadoEvent`, que gera metas e confiança inicial.
 - Enquanto o técnico não escolhe, o avanço da temporada responde com mensagem clara em vez de erro genérico.
 
-Questão aberta: o que fazer se nenhum clube atender aos critérios (lista vazia). Sugestão: relaxar os critérios e listar todos os clubes livres exceto o vetado.
+Lista vazia: resolvido. Sem clube que atenda aos critérios, a lista traz todos os clubes livres exceto o vetado (`motivo = LIVRE`).
 
 ## 7. Mensagens da diretoria
 
@@ -218,5 +218,59 @@ Cada etapa é testável com H2 e valores de configuração simples.
 - **Duplicidade:** `ProcessadorEventoCalendarioService` já protege contra processar um evento duas vezes. As regras de confiança dependem da chave de origem para não depender disso.
 - **Transações:** avaliações rodam na transação da simulação. Falha numa regra não deve desfazer a partida. Isolar com tratamento de exceção por regra, registrando o erro.
 - **Participantes indefinidos:** metas de edições com participantes ainda não definidos são geradas depois, no evento correspondente.
-- **Rebaixamento:** não foi verificado se o jogo possui esse conceito. Se não existir, a meta "evitar a parte de baixo" usa posição absoluta na tabela.
+- **Rebaixamento:** o jogo não tem esse conceito. A meta "evitar a parte de baixo" usa a posição absoluta na tabela (fora do último quarto).
 - **Texto:** vários arquivos do projeto mostram problemas de codificação em mensagens com acentos quando lidos no terminal. Conferir a codificação ao criar novas mensagens.
+
+## 12. Estado da implementação
+
+### 12.1 O que foi entregue
+
+| Etapa | Entrega |
+|---|---|
+| 1. Base | `RodadaConcluidaEvent`, `TecnicoDemitidoEvent`, tabela `mensagem_diretoria`, `RegraDemissao`, `AvaliadorDemissaoService`, `EndividamentoService` (cálculo extraído do painel financeiro) e `DesvincularTecnicoDoClubeUseCase.desvincularSeVinculado` (idempotente). |
+| 2. Confiança | Tabelas `confianca_tecnico` e `historico_confianca` (chave de origem única por técnico e clube), carência, avisos e ultimatos por faixa, regras de dívida, sequência de derrotas e goleada sofrida. A demissão só ocorre com confiança zero. |
+| 3. Metas | Tabela `meta_campeonato` com snapshot de força, geração ao iniciar a temporada e ao trocar de clube, avaliação ao encerrar a edição, mensagens de metas e de resultado. |
+| 4. Meta geral e pós-demissão | Tabelas `meta_geral_temporada` e `demissao_tecnico`, avaliação ao finalizar a temporada, lista de clubes elegíveis com veto, escolha de novo clube e rotas `/diretoria/**`. |
+
+Pacotes: eventos em `application/evento`, regras e serviços em `application/usecase/diretoria`, entidades em `infrastructure/persistence/entity`, configuração em `DiretoriaProperties` (prefixo `futmaneger.diretoria`).
+
+### 12.2 Eventos efetivamente implementados
+
+| Evento | Publicado em |
+|---|---|
+| `PartidaFinalizadaEvent` | `SimularRodadaUseCase`, partida normal e configurável |
+| `RodadaConcluidaEvent` | `concluirRodadaNormal` e `concluirRodadaConfiguravel`, depois de `cobrarSalariosSeMes` |
+| `EdicaoEncerradaEvent` | `encerrarEdicao` |
+| `TemporadaIniciadaEvent` | `IniciarTemporadaUseCase` |
+| `TemporadaFinalizadaEvent` | `FinalizarTemporadaUseCase` |
+| `TecnicoVinculadoEvent` | `VincularTecnicoAoClubeUseCase` |
+| `TecnicoDemitidoEvent` | `AvaliadorDemissaoService` |
+| `ConfiancaFaixaEvent`, `MetasGeradasEvent`, `MetaAvaliadaEvent`, `MetaGeralAvaliadaEvent` | internos, só para gravar mensagens depois do commit |
+
+### 12.3 Desvios deste desenho
+
+- **`ParticipanteEliminadoEvent` não foi implementado.** As metas de campeonato são avaliadas só em `EdicaoEncerradaEvent`. O técnico eliminado cedo numa copa vê a meta falhar apenas no fim do torneio. Implementar exige publicar o evento em `ConfrontoMataMataService` e nos dois fluxos de mata-mata (legado e configurável).
+- **Rota `POST /diretoria/clube` (não prevista).** `/vinculo/**` é exclusivo de `ADMIN`, então o técnico demitido não conseguiria assumir outro clube. A rota exige demissão pendente e aceita só um clube da lista oferecida. Ela reaproveita `VincularTecnicoAoClubeUseCase`.
+- **Veto e pendência na mesma tabela.** `demissao_tecnico` guarda o veto (clube que demitiu, na temporada da demissão) e a pendência de escolher novo clube. Qualquer novo vínculo resolve a pendência.
+- **Dívida avaliada só nas rodadas de cobrança de salário** (a cada `rodadasPorCiclo` rodadas), com chave `DIVIDA:T{temporada}:R{rodada}`, e não em toda rodada.
+- **Sequência de derrotas:** cada derrota que mantém ou amplia uma sequência de pelo menos N derrotas gera impacto.
+- **Carência:** o contador de jogos é incrementado a cada `PartidaFinalizadaEvent` e não tem chave de origem. Reprocessar o mesmo evento contaria o jogo duas vezes.
+- **Zona baixa e meio da tabela:** como não há rebaixamento, "evitar a parte de baixo" é terminar fora do último quarto da tabela e "meio da tabela" é terminar na metade de cima. Os dois valores estão em `DiretoriaProperties`.
+- **Meta de campeonato em copas com fases configuradas:** quando a meta nasce garantida pela fase de entrada, ela é trocada por "passar da primeira fase" (ou título, se o clube entra na final).
+- **Edições adicionadas depois do início:** não geram metas, porque o sistema só permite adicionar campeonatos com a temporada aguardando início.
+- **Metas canceladas e retorno ao mesmo clube:** metas `CANCELADA` não são reativadas se o técnico voltar ao mesmo clube na mesma temporada.
+- **Vínculos anteriores à funcionalidade:** não têm registro de confiança até o primeiro impacto. `GET /diretoria/confianca` devolve o valor inicial, sem histórico.
+
+### 12.4 Valores padrão (`futmaneger.diretoria.*`)
+
+Estes valores não passaram por teste de balanceamento. Ajuste-os pelas properties.
+
+| Grupo | Padrão |
+|---|---|
+| Confiança | inicial 60, aviso abaixo de 40, ultimato abaixo de 20, piso da carência 15, carência de 5 jogos |
+| Regras | dívida `ALTO` -2 e `CRITICO` -10; 4 derrotas seguidas, impacto -5; goleada com 4 gols de diferença, impacto -3 |
+| Metas de campeonato | faixas de percentil 10%, 30% e 60%; top 4; impacto ±3 vezes o peso da abrangência (1 a 4) |
+| Meta geral | elenco +2 de força média; arrecadação-base 10% do valor do elenco; impacto ±5 |
+| Pós-demissão | até 5 clubes oferecidos |
+
+Os contratos das rotas estão em `docs/api-contract.md`, seção 12.
