@@ -1,6 +1,8 @@
 package com.futmaneger.application.usecase.diretoria;
 
 import com.futmaneger.application.evento.ConfiancaFaixaEvent;
+import com.futmaneger.application.evento.MetaAvaliadaEvent;
+import com.futmaneger.application.evento.MetasGeradasEvent;
 import com.futmaneger.application.evento.TecnicoDemitidoEvent;
 import com.futmaneger.infrastructure.persistence.entity.FaixaConfianca;
 import com.futmaneger.infrastructure.persistence.entity.MensagemDiretoriaEntity;
@@ -52,6 +54,27 @@ public class MensagemDiretoriaListener {
                 : "Diretoria do " + e.clubeNome() + ": a confiança no seu trabalho caiu para " + e.confianca()
                         + ". Esperamos resultados melhores e finanças sob controle.");
         msg.setConfianca(e.confianca());
+        repository.save(msg);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void aoGerarMetas(MetasGeradasEvent e) {
+        MensagemDiretoriaEntity msg = nova(e.tecnicoId(), e.clubeId(), e.temporadaId(), TipoMensagemDiretoria.METAS_TEMPORADA);
+        msg.setTitulo("Metas da diretoria do " + e.clubeNome());
+        msg.setTexto("Diretoria do " + e.clubeNome() + ": estas são as metas para a temporada.\n- "
+                + String.join("\n- ", e.linhas()));
+        repository.save(msg);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void aoAvaliarMeta(MetaAvaliadaEvent e) {
+        MensagemDiretoriaEntity msg = nova(e.tecnicoId(), e.clubeId(), e.temporadaId(),
+                e.cumprida() ? TipoMensagemDiretoria.META_CUMPRIDA : TipoMensagemDiretoria.META_FALHOU);
+        msg.setTitulo(e.cumprida() ? "Meta cumprida: " + e.campeonato() : "Meta não cumprida: " + e.campeonato());
+        msg.setTexto("Diretoria do " + e.clubeNome() + ": a meta de " + e.alvo().getDescricao() + " no "
+                + e.campeonato() + (e.cumprida() ? " foi cumprida. Parabéns." : " não foi cumprida."));
         repository.save(msg);
     }
 

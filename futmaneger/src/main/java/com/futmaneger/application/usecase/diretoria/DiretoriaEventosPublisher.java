@@ -1,5 +1,6 @@
 package com.futmaneger.application.usecase.diretoria;
 
+import com.futmaneger.application.evento.EdicaoEncerradaEvent;
 import com.futmaneger.application.evento.PartidaFinalizadaEvent;
 import com.futmaneger.application.evento.RodadaConcluidaEvent;
 import com.futmaneger.domain.entity.PartidaSimulavel;
@@ -30,6 +31,12 @@ public class DiretoriaEventosPublisher {
                 .map(c -> c.getId())
                 .collect(Collectors.toSet());
         publisher.publishEvent(new RodadaConcluidaEvent(edicao.getId(), rodadaNumero, clubeIds));
+    }
+
+    public void edicaoEncerrada(EdicaoCampeonatoEntity edicao) {
+        publisher.publishEvent(new EdicaoEncerradaEvent(edicao.getId(),
+                edicao.getCampeao() == null ? null : edicao.getCampeao().getId(),
+                edicao.getVice() == null ? null : edicao.getVice().getId()));
     }
 
     public void partidaFinalizada(PartidaSimulavel partida, Long edicaoId, int golsMandante, int golsVisitante) {

@@ -1,6 +1,7 @@
 package com.futmaneger.application.usecase.diretoria;
 
 import com.futmaneger.application.dto.PainelFinanceiroClubeResponseDTO.Endividamento;
+import com.futmaneger.application.evento.EdicaoEncerradaEvent;
 import com.futmaneger.application.evento.PartidaFinalizadaEvent;
 import java.util.function.Supplier;
 
@@ -14,15 +15,17 @@ public class ContextoAvaliacao {
     private final int rodadaNumero;
     private final Long temporadaId;
     private final PartidaFinalizadaEvent partida;
+    private final EdicaoEncerradaEvent edicaoEncerrada;
     private final Supplier<Endividamento> endividamentoSupplier;
     private Endividamento endividamento;
 
     public ContextoAvaliacao(Long edicaoId, int rodadaNumero, Long temporadaId, PartidaFinalizadaEvent partida,
-                             Supplier<Endividamento> endividamentoSupplier) {
+                             EdicaoEncerradaEvent edicaoEncerrada, Supplier<Endividamento> endividamentoSupplier) {
         this.edicaoId = edicaoId;
         this.rodadaNumero = rodadaNumero;
         this.temporadaId = temporadaId;
         this.partida = partida;
+        this.edicaoEncerrada = edicaoEncerrada;
         this.endividamentoSupplier = endividamentoSupplier;
     }
 
@@ -30,6 +33,7 @@ public class ContextoAvaliacao {
     public int rodadaNumero() { return rodadaNumero; }
     public Long temporadaId() { return temporadaId; }
     public PartidaFinalizadaEvent partida() { return partida; }
+    public EdicaoEncerradaEvent edicaoEncerrada() { return edicaoEncerrada; }
 
     public Endividamento endividamento() {
         if (endividamento == null) {

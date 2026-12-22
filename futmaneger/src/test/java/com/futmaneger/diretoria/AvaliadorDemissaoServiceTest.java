@@ -18,6 +18,8 @@ import com.futmaneger.application.usecase.vinculo.DesvincularTecnicoDoClubeUseCa
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
+import com.futmaneger.infrastructure.persistence.jpa.ClubeParticipanteRepository;
+import com.futmaneger.infrastructure.persistence.jpa.EdicaoCampeonatoRepository;
 import com.futmaneger.infrastructure.persistence.jpa.TemporadaJpaRepository;
 import java.util.List;
 import java.util.Optional;
@@ -59,7 +61,8 @@ class AvaliadorDemissaoServiceTest {
     }
 
     private AvaliadorDemissaoService avaliador(RegraDemissao... regras) {
-        return new AvaliadorDemissaoService(List.of(regras), clubeRepository, temporadas,
+        return new AvaliadorDemissaoService(List.of(regras), clubeRepository,
+                mock(EdicaoCampeonatoRepository.class), mock(ClubeParticipanteRepository.class), temporadas,
                 mock(EndividamentoService.class), confianca, desvincular, publisher);
     }
 

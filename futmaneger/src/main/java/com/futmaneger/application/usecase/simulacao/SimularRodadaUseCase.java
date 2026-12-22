@@ -555,6 +555,7 @@ public class SimularRodadaUseCase {
         edicao.setEmAndamento(false);
         edicaoRepository.save(edicao);
         premiacaoService.premiar(edicao.getCampeonato(), campeao, vice);
+        diretoriaEventos.edicaoEncerrada(edicao);
     }
 
     private boolean isUltimaRodada(RodadaEntity rodada, EdicaoCampeonatoEntity edicao) {
