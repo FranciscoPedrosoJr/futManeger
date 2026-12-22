@@ -8,6 +8,7 @@ import com.futmaneger.application.dto.JogadorPartidaResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.usecase.escalacao.EscalacaoPartidaService;
+import com.futmaneger.application.usecase.diretoria.DiretoriaEventosPublisher;
 import com.futmaneger.application.usecase.financeiro.BilheteriaService;
 import com.futmaneger.application.usecase.financeiro.PremiacaoService;
 import com.futmaneger.application.usecase.financeiro.ReceitaInstitucionalService;
@@ -57,6 +58,7 @@ public class SimularRodadaUseCase {
     private final ReceitaInstitucionalService receitaInstitucionalService;
     private final FinanceiroProperties financeiroProperties;
     private final MotorPartidaService motor;
+    private final DiretoriaEventosPublisher diretoriaEventos;
 
     public SimularRodadaUseCase(
             RodadaRepository rodadaRepository,
@@ -77,7 +79,8 @@ public class SimularRodadaUseCase {
             SalarioService salarioService,
             ReceitaInstitucionalService receitaInstitucionalService,
             FinanceiroProperties financeiroProperties,
-            MotorPartidaService motor
+            MotorPartidaService motor,
+            DiretoriaEventosPublisher diretoriaEventos
     ) {
         this.rodadaRepository = rodadaRepository;
         this.partidaRepository = partidaRepository;
@@ -98,6 +101,7 @@ public class SimularRodadaUseCase {
         this.receitaInstitucionalService = receitaInstitucionalService;
         this.financeiroProperties = financeiroProperties;
         this.motor = motor;
+        this.diretoriaEventos = diretoriaEventos;
     }
 
     @Transactional
@@ -225,6 +229,7 @@ public class SimularRodadaUseCase {
         rodadaRepository.save(rodada);
 
         cobrarSalariosSeMes(edicao, rodada);
+        diretoriaEventos.rodadaConcluida(edicao, rodada.getNumero());
 
         if (isUltimaRodada(rodada, edicao) && PONTOS_CORRIDOS.equals(campeonato.getTipo())) {
             definirCampeaoPelaClassificacao(edicao);
@@ -301,6 +306,7 @@ public class SimularRodadaUseCase {
         rodadaRepository.save(rodada);
 
         cobrarSalariosSeMes(edicao, rodada);
+        diretoriaEventos.rodadaConcluida(edicao, rodada.getNumero());
 
         if (gerarMataMataConfiguravelUseCase.existeProximaFase(edicao)) {
             gerarMataMataConfiguravelUseCase.gerarProximaFase(edicao);
