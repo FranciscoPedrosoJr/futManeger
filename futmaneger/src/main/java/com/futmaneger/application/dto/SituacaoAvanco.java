@@ -8,5 +8,7 @@ public enum SituacaoAvanco {
     /** O avanço atingiu o limite de trabalho da chamada e pode ser retomado. */
     LIMITE_ATINGIDO,
     /** Um acontecimento falhou; ele permanece identificado e o avanço pode ser retomado. */
-    ERRO
+    ERRO,
+    /** O tecnico foi demitido durante o avanco e precisa escolher um novo clube antes de continuar. */
+    DEMITIDO
 }

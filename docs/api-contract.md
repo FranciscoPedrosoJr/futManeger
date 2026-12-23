@@ -42,6 +42,8 @@ inclusion: always
 
 **Rotas novas**
 - Clube autenticado: `GET /vinculo/meu-clube` e `GET /financeiro/meu-clube/extrato`.
+- Diretoria (exclusivo `TECNICO`): `GET /diretoria/metas`, `GET /diretoria/confianca`, `GET /diretoria/mensagens`,
+  `PATCH /diretoria/mensagens/{id}/lida`, `GET /diretoria/clubes-disponiveis` e `POST /diretoria/clube`. Ver seção 12.
 - Painel financeiro: `GET /financeiro/meu-clube` e `GET /financeiro/clubes/{clubeId}/painel`.
   Novas categorias de transação: `COTA_TV` e `PATROCINIO`. Extrato ainda não expõe `dataJogo`/`temporadaId`; o painel sim.
 - Calendário e avanço da temporada: `PATCH /temporadas/{id}/iniciar`,
@@ -49,6 +51,7 @@ inclusion: always
   `POST /temporadas/{id}/avancar` e `POST /temporadas/{id}/calendario/eventos/{eventoId}/simular`.
 - Período do campeonato: `PATCH /editar/campeonato/{id}/periodo`.
 
+- `POST /temporadas/{id}/avancar`: `situacao` ganhou o valor `DEMITIDO`. Trate-o (ou o valor desconhecido) na tela do avanço.
 **Campos novos (não quebram o que já existe)**
 - `TemporadaResponseDTO`: `dataAtual`, `calendarioGerado` e, em cada item de `campeonatos`,
   `dataInicioPrevista` e `dataFimPrevista`.
@@ -413,8 +416,10 @@ Observações de uso:
 
 `situacao`: `AGUARDANDO_USUARIO` (há uma partida do seu clube para disputar), `LIMITE_ATINGIDO`
 (o limite de eventos da chamada foi alcançado; chame `avancar` novamente), `SEM_PENDENCIAS`
-(pode finalizar a temporada) ou `ERRO` (um acontecimento falhou; chame `avancar` de novo
-para retomar, partidas já concluídas não se repetem).
+(pode finalizar a temporada), `ERRO` (um acontecimento falhou; chame `avancar` de novo
+para retomar, partidas já concluídas não se repetem) ou `DEMITIDO` (o técnico foi demitido durante o avanço;
+`mensagem` explica o que fazer e o avanço só continua depois que ele escolher um novo clube, ver seção 12).
+Sem clube vinculado (por exemplo, depois de uma demissão), `avancar` responde 400 com uma mensagem que aponta para `GET /diretoria/clubes-disponiveis` e `POST /diretoria/clube` (seção 12).
 
 `EventoCalendarioResponseDTO`: `{ id, tipo, data, status, obrigatorio, edicaoId, campeonatoId, campeonatoNome, rodada, partidaId, partidaMataMata, mandanteId, mandante, visitanteId, visitante, golsMandante, golsVisitante, envolveClubeDoUsuario, mensagemErro }`.
 `status`: `PENDENTE | EM_PROCESSAMENTO | CONCLUIDO | CANCELADO | ERRO`. `tipo` hoje é sempre `PARTIDA`.
@@ -606,7 +611,7 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
     - `evolucaoMensal[]`: `{ mes: "yyyy-MM", receitas, despesas, resultado, saldoAcumulado, liquidoPorCategoria: { CATEGORIA: valor } }` (série para gráfico de linha/barras)
     - `ultimasTransacoes[]`: `{ id, valor, categoria, descricao, jogadorId, data, dataJogo, temporadaId, saldoApos }` (mais recente primeiro)
     - `elenco`: `{ quantidade, valorTotal, valorMedio, forcaMedia, folhaPorCiclo, cotaTvPorCiclo, patrocinioPorCiclo, maioresSalarios[10]: { id, nome, posicao, forca, valorMercado, salarioPorCiclo } }`
-    - `endividamento`: `{ divida, limite, margem, percentualDoLimiteUsado, risco: SEM_DIVIDA|BAIXO|MEDIO|ALTO|CRITICO, tecnicoPodeSerDemitido }`
+    - `endividamento`: `{ divida, limite, margem, percentualDoLimiteUsado, risco: SEM_DIVIDA|BAIXO|MEDIO|ALTO|CRITICO, tecnicoPodeSerDemitido }`. `tecnicoPodeSerDemitido` é só um alerta ("dívida acima do limite com técnico vinculado"): a demissão efetiva depende da confiança da diretoria (seção 12).
     - `projecao`: `{ disponivel, motivo, premissas, itens[], porMes[], saldoFinalProjetado, totalReceitas, totalDespesas, premiosPotenciais[], cicloPadrao }`
       - `itens[]`: `{ data, categoria, valor, descricao, saldoProjetado }` (valor negativo = despesa).
       - `porMes[]`: `{ mes, receitas, despesas, resultado, saldoProjetado }`.
@@ -628,16 +633,71 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 - **Ingresso padrão**: clube **sem técnico** e sem `precoIngresso` usa o preço padrão (50) na
   bilheteria. Clube de usuário com preço 0 continua sem bilheteria.
 - **Salários**: a cada 6 rodadas, cada clube paga 2% da soma do valor de mercado do
-  elenco. O saldo pode ficar negativo (dívida). Se a dívida ultrapassar 35% do valor
-  do elenco, o **técnico é desvinculado** do clube.
+  elenco. O saldo pode ficar negativo (dívida). A dívida em nível `ALTO` ou `CRITICO` reduz a confiança
+  da diretoria no técnico, e a demissão acontece quando a confiança chega a zero (ver seção 12).
 - **Premiação**: ao finalizar a edição, o campeão recebe `premiacaoCampeao` e, se
   informado, o vice recebe `premiacaoVice`.
 
 ---
 
+## 12. Diretoria: metas, confiança e demissão
+Somente clubes com técnico vinculado recebem metas. Todas as rotas `/diretoria/**` são exclusivas do perfil
+`TECNICO` (um token `ADMIN` recebe 403) e derivam o técnico do JWT.
+**Como funciona (o front não dispara nada disso, apenas exibe):**
+- **Metas**: ao iniciar a temporada, cada clube com técnico recebe uma meta por campeonato disputado e uma
+  meta geral. A meta do campeonato depende da posição de força do clube entre os participantes da edição
+  (média dos 11 melhores jogadores). O snapshot de força é gravado na criação e nunca recalculado.
+  - Pontos corridos: `TITULO`, `TOP_4`, `MEIO_TABELA`, `EVITAR_ZONA_BAIXA` (não há rebaixamento; a zona baixa
+    é o último quarto da tabela).
+  - Mata-mata: `TITULO`, `SEMIFINAL`, `QUARTAS`, `PRIMEIRA_FASE`. Em copas com fases configuradas, a meta
+    considera a fase em que o clube entra.
+  - Meta geral: `ELENCO` (força média do elenco sobe um valor fixo; para elenco abaixo da mediana) ou
+    `ARRECADACAO` (soma das receitas supera a da temporada anterior, ou um valor-base na primeira).
+  - As metas de campeonato são avaliadas quando a edição encerra, ou antes, quando o clube é eliminado do mata-mata; a geral, quando a temporada é finalizada.
+    Ao trocar de clube ou ser demitido, as metas abertas viram `CANCELADA`.
+- **Confiança da diretoria** (0 a 100, começa em 60; os valores desta seção são os padrões e ficam em properties): sobe e desce com o resultado das metas, a dívida
+  (`ALTO` e `CRITICO`, nas rodadas de cobrança de salário), sequência de derrotas e goleadas sofridas.
+  Cada variação fica no histórico, e o mesmo fato nunca é aplicado duas vezes.
+  - Nos primeiros jogos após assumir um clube há carência: a confiança não cai abaixo de um piso.
+  - Abaixo de 40 chega uma mensagem `AVISO`; abaixo de 20, um `ULTIMATO` (uma vez por faixa).
+  - Com confiança zero o técnico é demitido automaticamente e fica sem clube.
+- **Pós-demissão**: o técnico escolhe um novo clube entre as opções oferecidas. O clube que o demitiu não
+  aparece até o fim da temporada em que ocorreu a demissão. `POST /temporadas/{id}/avancar` responde 400
+  com uma mensagem apontando para essas rotas enquanto a escolha não for feita.
+**Como o front detecta a demissão (não há push; é preciso consultar):**
+- Depois de qualquer ação que simule jogos (`POST /temporadas/{id}/avancar`, `POST /temporadas/{id}/calendario/eventos/{eventoId}/simular`), consulte
+  `GET /diretoria/mensagens?apenasNaoLidas=true`. Uma mensagem `DEMISSAO` indica que o técnico foi demitido; `AVISO` e `ULTIMATO` indicam confiança baixa.
+- `GET /vinculo/meu-clube` responde 200 com todos os campos `null` quando o técnico está sem clube.
+- Rotas que dependem do clube (`/escalacao`, `/transferencias/*`, `/financeiro/meu-clube*`, `/diretoria/metas`, `/diretoria/confianca`)
+  respondem 400 enquanto o técnico estiver sem clube.
+- A demissão pode acontecer no meio de `POST /temporadas/{id}/avancar`. Nesse caso a resposta traz `situacao: "DEMITIDO"` e uma `mensagem` com o clube e as rotas a usar.
+  Já as partidas simuladas até ali vêm em `resultados`. Se a demissão ocorrer ao simular a própria partida (`.../simular`), não há sinal na resposta: a chamada seguinte responde 400, então consulte as mensagens.
+**Rotas:**
+- `GET /diretoria/metas` — metas do clube atual na temporada em andamento. 400 se o técnico não tem clube.
+  - Response (`MetasDiretoriaResponseDTO`): `{ clubeId, clubeNome, temporadaId, campeonatos[], geral }`.
+  - `campeonatos[]`: `{ id, edicaoId, campeonato, alvo, descricao, status, peso, forcaMedia, posicaoForca, tamanhoCampo }`.
+  - `geral` (pode ser `null`): `{ id, tipo: ELENCO|ARRECADACAO, descricao, status, valorBase, valorAlvo }`.
+  - `status`: `EM_ANDAMENTO | CUMPRIDA | FALHOU | CANCELADA` (canceladas não são retornadas).
+- `GET /diretoria/confianca` — confiança atual e histórico (mais recente primeiro). 400 se não tem clube.
+  - Response (`ConfiancaResponseDTO`): `{ clubeId, clubeNome, valor, faixa: NORMAL|AVISO|ULTIMATO, emCarencia, jogosDesdeVinculo, historico[] }`.
+  - `historico[]`: `{ impacto, confiancaResultante, motivo, descricao, criadoEm }`.
+- `GET /diretoria/mensagens?apenasNaoLidas=false` — caixa de mensagens da diretoria, da mais recente para a mais antiga.
+  - Response: `MensagemDiretoriaResponseDTO[]` com `{ id, tipo, titulo, texto, clubeId, temporadaId, divida, limiteDivida, confianca, criadaEm, lida }`.
+  - `tipo`: `METAS_TEMPORADA | AVISO | ULTIMATO | DEMISSAO | META_CUMPRIDA | META_FALHOU`.
+- `PATCH /diretoria/mensagens/{id}/lida` — marca a mensagem como lida. 404 se não for do técnico.
+- `GET /diretoria/clubes-disponiveis` — opções de novo clube. Lista vazia quando não há demissão pendente.
+  - Response: `ClubeDisponivelResponseDTO[]` com `{ clubeId, nome, estado, pais, derrotasSeguidas, riscoFinanceiro, divida, motivo }`.
+  - `motivo`: `DERROTAS_SEGUIDAS | FINANCAS` (clubes sem técnico em situação ruim) ou `LIVRE` (sem clubes em
+    crise, a lista passa a trazer os clubes livres). No máximo 5 opções.
+- `POST /diretoria/clube` — assume um dos clubes oferecidos. Request: `{ "clubeId": number }`.
+  400 se não há demissão pendente, se o técnico já tem clube ou se o clube não está entre as opções.
+  Como `/vinculo/**` é exclusivo de `ADMIN`, esta é a rota que o técnico demitido usa para voltar ao jogo.
+`futmaneger.diretoria.*` no `application.properties` ajusta confiança inicial, limites de aviso e ultimato,
+carência, impactos, faixas e alvos de meta (`alvos-pontos-corridos` e `alvos-mata-mata`) e quantidade de opções.
+---
 ## Tabela de endpoints (referência rápida)
 
-`JWT` aceita `ADMIN` e `TECNICO`. `ADMIN` indica rota exclusiva; um token `TECNICO` recebe HTTP 403.
+`JWT` aceita `ADMIN` e `TECNICO`. `ADMIN` indica rota exclusiva; um token `TECNICO` recebe HTTP 403. `TECNICO` indica rota exclusiva do técnico; um token `ADMIN` recebe HTTP 403.
 
 | Método | Path | Auth | Descrição |
 |---|---|---|---|
@@ -684,6 +744,12 @@ formação e as posições compatíveis e tratar os erros 400 descritos abaixo.
 | GET | `/financeiro/meu-clube` | JWT | Painel financeiro do clube autenticado |
 | GET | `/financeiro/meu-clube/extrato` | JWT | Extrato financeiro do clube autenticado |
 | GET | `/financeiro/clubes/{clubeId}/painel` | ADMIN | Painel financeiro de qualquer clube |
+| GET | `/diretoria/metas` | TECNICO | Metas do clube atual na temporada em andamento |
+| GET | `/diretoria/confianca` | TECNICO | Confiança da diretoria e histórico de variações |
+| GET | `/diretoria/mensagens` | TECNICO | Caixa de mensagens da diretoria |
+| PATCH | `/diretoria/mensagens/{id}/lida` | TECNICO | Marca mensagem como lida |
+| GET | `/diretoria/clubes-disponiveis` | TECNICO | Opções de novo clube após demissão |
+| POST | `/diretoria/clube` | TECNICO | Assume um dos clubes oferecidos |
 | POST | `/paises` | ADMIN | Cadastra país |
 | GET | `/paises` | JWT | Lista países |
 | POST | `/vinculo/tecnico-clube` | ADMIN | Vincula técnico a clube |

@@ -10,19 +10,26 @@ import com.futmaneger.infrastructure.persistence.entity.TecnicoEntity;
 import com.futmaneger.infrastructure.persistence.jpa.ClubeJpaRepository;
 import com.futmaneger.infrastructure.persistence.jpa.TecnicoJpaRepository;
 import java.math.BigDecimal;
+import com.futmaneger.application.evento.TecnicoVinculadoEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VincularTecnicoAoClubeUseCase {
 
     private final ClubeJpaRepository clubeRepository;
     private final TecnicoJpaRepository tecnicoRepository;
+    private final ApplicationEventPublisher publisher;
 
-    public VincularTecnicoAoClubeUseCase(ClubeJpaRepository clubeRepository, TecnicoJpaRepository tecnicoRepository) {
+    public VincularTecnicoAoClubeUseCase(ClubeJpaRepository clubeRepository, TecnicoJpaRepository tecnicoRepository,
+                                        ApplicationEventPublisher publisher) {
         this.clubeRepository = clubeRepository;
         this.tecnicoRepository = tecnicoRepository;
+        this.publisher = publisher;
     }
 
+    @Transactional
     public void vincular(VinculoTecnicoClubeRequestDTO request) {
         ClubeEntity clube = clubeRepository.findById(request.clubeId())
                 .orElseThrow(() -> new NaoEncontradoException("Clube não encontrado"));
@@ -36,5 +43,6 @@ public class VincularTecnicoAoClubeUseCase {
 
         clube.setTecnico(tecnico);
         clubeRepository.save(clube);
+        publisher.publishEvent(new TecnicoVinculadoEvent(tecnico.getId(), clube.getId()));
     }
 }

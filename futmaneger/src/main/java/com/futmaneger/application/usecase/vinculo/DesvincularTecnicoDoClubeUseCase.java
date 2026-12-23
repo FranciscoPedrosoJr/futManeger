@@ -32,5 +32,15 @@ public class DesvincularTecnicoDoClubeUseCase {
 
         clubeRepository.save(clube);
     }
-}
 
+    /** Desvincula sem lancar erro se o tecnico ja saiu. Retorna true apenas se desvinculou agora. */
+    public boolean desvincularSeVinculado(Long clubeId, Long tecnicoId) {
+        ClubeEntity clube = clubeRepository.findById(clubeId).orElse(null);
+        if (clube == null || clube.getTecnico() == null || !clube.getTecnico().getId().equals(tecnicoId)) {
+            return false;
+        }
+        clube.setTecnico(null);
+        clubeRepository.save(clube);
+        return true;
+    }
+}

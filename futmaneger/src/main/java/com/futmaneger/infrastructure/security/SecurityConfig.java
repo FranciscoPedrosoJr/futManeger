@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
     private static final String ADMIN = "ADMIN";
+    private static final String TECNICO = "TECNICO";
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
@@ -114,6 +115,7 @@ public class SecurityConfig {
                                 "/cotas-estaduais/campeonatos/*",
                                 "/fases-campeonato/campeonatos/*"
                         ).authenticated()
+                        .requestMatchers("/diretoria/**").hasRole(TECNICO)
                         .anyRequest().denyAll()
                 )
                 .exceptionHandling(errors -> errors
