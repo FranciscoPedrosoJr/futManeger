@@ -2,6 +2,7 @@ package com.futmaneger.application.usecase.diretoria;
 
 import com.futmaneger.application.evento.EdicaoEncerradaEvent;
 import com.futmaneger.application.evento.MetaAvaliadaEvent;
+import com.futmaneger.application.evento.ParticipanteEliminadoEvent;
 import com.futmaneger.infrastructure.config.DiretoriaProperties;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.EdicaoCampeonatoEntity;
@@ -53,18 +54,31 @@ public class AvaliadorMetasService {
     /** Fecha as metas em andamento do clube na edicao e devolve o impacto de cada uma na confianca. */
     @Transactional
     public List<ImpactoConfianca> avaliar(ClubeEntity clube, EdicaoEncerradaEvent evento) {
+        return fechar(clube, evento.edicaoId(), clube.getId().equals(evento.campeaoId()));
+    }
+
+    /**
+     * Clube eliminado do mata-mata: o resultado final dele ja esta definido, entao as metas abertas
+     * sao fechadas agora, sem esperar o fim da edicao.
+     */
+    @Transactional
+    public List<ImpactoConfianca> avaliarEliminacao(ClubeEntity clube, ParticipanteEliminadoEvent evento) {
+        return fechar(clube, evento.edicaoId(), false);
+    }
+
+    private List<ImpactoConfianca> fechar(ClubeEntity clube, Long edicaoId, boolean campeao) {
         List<MetaCampeonatoEntity> metas = metaRepository
-                .findByEdicaoIdAndClubeIdAndStatus(evento.edicaoId(), clube.getId(), StatusMeta.EM_ANDAMENTO);
+                .findByEdicaoIdAndClubeIdAndStatus(edicaoId, clube.getId(), StatusMeta.EM_ANDAMENTO);
         if (metas.isEmpty()) {
             return List.of();
         }
-        EdicaoCampeonatoEntity edicao = edicaoRepository.findById(evento.edicaoId()).orElse(null);
+        EdicaoCampeonatoEntity edicao = edicaoRepository.findById(edicaoId).orElse(null);
         if (edicao == null) {
             return List.of();
         }
         List<ImpactoConfianca> impactos = new ArrayList<>();
         for (MetaCampeonatoEntity meta : metas) {
-            boolean cumprida = cumprida(meta, edicao, clube.getId(), evento);
+            boolean cumprida = cumprida(meta, edicao, clube.getId(), campeao);
             meta.setStatus(cumprida ? StatusMeta.CUMPRIDA : StatusMeta.FALHOU);
             meta.setAvaliadaEm(LocalDateTime.now());
             metaRepository.save(meta);
@@ -82,8 +96,7 @@ public class AvaliadorMetasService {
     }
 
     private boolean cumprida(MetaCampeonatoEntity meta, EdicaoCampeonatoEntity edicao, Long clubeId,
-                             EdicaoEncerradaEvent evento) {
-        boolean campeao = clubeId.equals(evento.campeaoId());
+                             boolean campeao) {
         return switch (meta.getAlvo()) {
             case TITULO -> campeao;
             case TOP_4, MEIO_TABELA, EVITAR_ZONA_BAIXA -> campeao || posicaoFinalAceita(meta, edicao, clubeId);
@@ -92,7 +105,6 @@ public class AvaliadorMetasService {
             case PRIMEIRA_FASE -> campeao || passouPrimeiraFase(meta, edicao, clubeId);
         };
     }
-
     private boolean posicaoFinalAceita(MetaCampeonatoEntity meta, EdicaoCampeonatoEntity edicao, Long clubeId) {
         List<TabelaCampeonatoEntity> tabela =
                 tabelaRepository.findByEdicaoOrderByPontosDescSaldoGolsDescGolsProDesc(edicao);

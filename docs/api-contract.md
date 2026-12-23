@@ -650,7 +650,7 @@ Somente clubes com técnico vinculado recebem metas. Todas as rotas `/diretoria/
     considera a fase em que o clube entra.
   - Meta geral: `ELENCO` (força média do elenco sobe um valor fixo; para elenco abaixo da mediana) ou
     `ARRECADACAO` (soma das receitas supera a da temporada anterior, ou um valor-base na primeira).
-  - As metas de campeonato são avaliadas quando a edição encerra; a geral, quando a temporada é finalizada.
+  - As metas de campeonato são avaliadas quando a edição encerra, ou antes, quando o clube é eliminado do mata-mata; a geral, quando a temporada é finalizada.
     Ao trocar de clube ou ser demitido, as metas abertas viram `CANCELADA`.
 - **Confiança da diretoria** (0 a 100, começa em 60): sobe e desce com o resultado das metas, a dívida
   (`ALTO` e `CRITICO`, nas rodadas de cobrança de salário), sequência de derrotas e goleadas sofridas.

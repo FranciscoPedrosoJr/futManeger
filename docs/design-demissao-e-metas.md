@@ -41,7 +41,8 @@ Avaliações que alteram estado (confiança, demissão) rodam na mesma transaç�
 |---|---|---|
 | `PartidaFinalizadaEvent` | `SimularRodadaUseCase`, após `atualizarTabela` (partida normal e configurável) | sequência de derrotas, goleada sofrida |
 | `RodadaConcluidaEvent` | `concluirRodadaNormal` e `concluirRodadaConfiguravel`, depois de `cobrarSalariosSeMes` | dívida, posição na tabela |
-| `EdicaoEncerradaEvent` | `encerrarEdicao` | meta do campeonato (título, posição, fase) |
+| `EdicaoEncerradaEvent` | `encerrarEdicao` |
+| ParticipanteEliminadoEvent | GerarMataMataConfiguravelUseCase.gerarProximaFase (perdedores da fase concluída) e GerarRodadasMataMataUseCase (quem não passa da fase de grupos e os perdedores de cada fase do mata-mata legado) | meta do campeonato (título, posição, fase) |
 | `ParticipanteEliminadoEvent` | fim de fase de mata-mata (`ConfrontoMataMataService`, `concluirRodadaConfiguravel`) | meta de fase mínima |
 | `TemporadaIniciadaEvent` | `IniciarTemporadaUseCase` | geração de metas |
 | `TemporadaFinalizadaEvent` | `FinalizarTemporadaUseCase` | meta geral |
@@ -241,6 +242,7 @@ Pacotes: eventos em `application/evento`, regras e serviços em `application/use
 | `PartidaFinalizadaEvent` | `SimularRodadaUseCase`, partida normal e configurável |
 | `RodadaConcluidaEvent` | `concluirRodadaNormal` e `concluirRodadaConfiguravel`, depois de `cobrarSalariosSeMes` |
 | `EdicaoEncerradaEvent` | `encerrarEdicao` |
+| ParticipanteEliminadoEvent | GerarMataMataConfiguravelUseCase.gerarProximaFase (perdedores da fase concluída) e GerarRodadasMataMataUseCase (quem não passa da fase de grupos e os perdedores de cada fase do mata-mata legado) |
 | `TemporadaIniciadaEvent` | `IniciarTemporadaUseCase` |
 | `TemporadaFinalizadaEvent` | `FinalizarTemporadaUseCase` |
 | `TecnicoVinculadoEvent` | `VincularTecnicoAoClubeUseCase` |
@@ -249,7 +251,6 @@ Pacotes: eventos em `application/evento`, regras e serviços em `application/use
 
 ### 12.3 Desvios deste desenho
 
-- **`ParticipanteEliminadoEvent` não foi implementado.** As metas de campeonato são avaliadas só em `EdicaoEncerradaEvent`. O técnico eliminado cedo numa copa vê a meta falhar apenas no fim do torneio. Implementar exige publicar o evento em `ConfrontoMataMataService` e nos dois fluxos de mata-mata (legado e configurável).
 - **Rota `POST /diretoria/clube` (não prevista).** `/vinculo/**` é exclusivo de `ADMIN`, então o técnico demitido não conseguiria assumir outro clube. A rota exige demissão pendente e aceita só um clube da lista oferecida. Ela reaproveita `VincularTecnicoAoClubeUseCase`.
 - **Veto e pendência na mesma tabela.** `demissao_tecnico` guarda o veto (clube que demitiu, na temporada da demissão) e a pendência de escolher novo clube. Qualquer novo vínculo resolve a pendência.
 - **Dívida avaliada só nas rodadas de cobrança de salário** (a cada `rodadasPorCiclo` rodadas), com chave `DIVIDA:T{temporada}:R{rodada}`, e não em toda rodada.
@@ -259,6 +260,7 @@ Pacotes: eventos em `application/evento`, regras e serviços em `application/use
 - **Meta de campeonato em copas com fases configuradas:** quando a meta nasce garantida pela fase de entrada, ela é trocada por "passar da primeira fase" (ou título, se o clube entra na final).
 - **Edições adicionadas depois do início:** não geram metas, porque o sistema só permite adicionar campeonatos com a temporada aguardando início.
 - **Metas canceladas e retorno ao mesmo clube:** metas `CANCELADA` não são reativadas se o técnico voltar ao mesmo clube na mesma temporada.
+- **Eliminação antecipada (seções 3 e 4.5).** Ao ser eliminado, o clube tem as metas abertas do mata-mata fechadas na hora. O resultado final dele já está definido, então a meta sai `CUMPRIDA` ou `FALHOU` conforme a fase alcançada. Não há segunda avaliação no fim da edição. No mata-mata legado (grupos e depois fases fixas), a eliminação na fase de grupos é publicada quando o primeiro mata-mata é gerado.
 - **Isolamento de falhas (seção 11).** `AvaliadorDemissaoService` trata o erro de cada regra e também de cada clube avaliado (registro de jogo, aplicação na confiança e demissão). O erro é registrado em log e a simulação segue. `ConfiancaService.registrarJogo` e `aplicar` não abrem transação própria, para que uma falha de lógica nelas não marque a transação da simulação para rollback. Um erro de persistência (banco) continua desfazendo a transação.
 - **Alvos por faixa em properties (seção 8).** `futmaneger.diretoria.alvos-pontos-corridos` e `futmaneger.diretoria.alvos-mata-mata` recebem 4 alvos, da faixa mais forte para a mais fraca. A configuração é validada na carga: exige 4 itens e recusa alvos de outro formato de campeonato.
 - **`.kiro/steering/api-contract.md`.** O arquivo não existe neste repositório. O `docs/api-contract.md` é o contrato que o desenho pede para copiar ao steering do front, então a cópia fica a cargo do repositório do front.
