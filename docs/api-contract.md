@@ -51,6 +51,7 @@ inclusion: always
   `POST /temporadas/{id}/avancar` e `POST /temporadas/{id}/calendario/eventos/{eventoId}/simular`.
 - Período do campeonato: `PATCH /editar/campeonato/{id}/periodo`.
 
+- `POST /temporadas/{id}/avancar`: `situacao` ganhou o valor `DEMITIDO`. Trate-o (ou o valor desconhecido) na tela do avanço.
 **Campos novos (não quebram o que já existe)**
 - `TemporadaResponseDTO`: `dataAtual`, `calendarioGerado` e, em cada item de `campeonatos`,
   `dataInicioPrevista` e `dataFimPrevista`.
@@ -415,8 +416,9 @@ Observações de uso:
 
 `situacao`: `AGUARDANDO_USUARIO` (há uma partida do seu clube para disputar), `LIMITE_ATINGIDO`
 (o limite de eventos da chamada foi alcançado; chame `avancar` novamente), `SEM_PENDENCIAS`
-(pode finalizar a temporada) ou `ERRO` (um acontecimento falhou; chame `avancar` de novo
-para retomar, partidas já concluídas não se repetem).
+(pode finalizar a temporada), `ERRO` (um acontecimento falhou; chame `avancar` de novo
+para retomar, partidas já concluídas não se repetem) ou `DEMITIDO` (o técnico foi demitido durante o avanço;
+`mensagem` explica o que fazer e o avanço só continua depois que ele escolher um novo clube, ver seção 12).
 Sem clube vinculado (por exemplo, depois de uma demissão), `avancar` responde 400 com uma mensagem que aponta para `GET /diretoria/clubes-disponiveis` e `POST /diretoria/clube` (seção 12).
 
 `EventoCalendarioResponseDTO`: `{ id, tipo, data, status, obrigatorio, edicaoId, campeonatoId, campeonatoNome, rodada, partidaId, partidaMataMata, mandanteId, mandante, visitanteId, visitante, golsMandante, golsVisitante, envolveClubeDoUsuario, mensagemErro }`.
@@ -668,8 +670,8 @@ Somente clubes com técnico vinculado recebem metas. Todas as rotas `/diretoria/
 - `GET /vinculo/meu-clube` responde 200 com todos os campos `null` quando o técnico está sem clube.
 - Rotas que dependem do clube (`/escalacao`, `/transferencias/*`, `/financeiro/meu-clube*`, `/diretoria/metas`, `/diretoria/confianca`)
   respondem 400 enquanto o técnico estiver sem clube.
-- A demissão pode acontecer no meio de `POST /temporadas/{id}/avancar`. Nesse caso a resposta daquela chamada ainda pode vir
-  como `AGUARDANDO_USUARIO`, e a chamada seguinte (ou a simulação da partida) responde 400. Trate esse 400 consultando as mensagens.
+- A demissão pode acontecer no meio de `POST /temporadas/{id}/avancar`. Nesse caso a resposta traz `situacao: "DEMITIDO"` e uma `mensagem` com o clube e as rotas a usar.
+  Já as partidas simuladas até ali vêm em `resultados`. Se a demissão ocorrer ao simular a própria partida (`.../simular`), não há sinal na resposta: a chamada seguinte responde 400, então consulte as mensagens.
 **Rotas:**
 - `GET /diretoria/metas` — metas do clube atual na temporada em andamento. 400 se o técnico não tem clube.
   - Response (`MetasDiretoriaResponseDTO`): `{ clubeId, clubeNome, temporadaId, campeonatos[], geral }`.

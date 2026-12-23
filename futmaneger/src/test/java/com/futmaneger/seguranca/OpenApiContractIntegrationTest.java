@@ -114,6 +114,8 @@ class OpenApiContractIntegrationTest {
                 .contains("clubeId");
         assertThat(openApi.at("/components/schemas/MensagemDiretoriaResponseDTO/properties/tipo/enum").toString())
                 .contains("METAS_TEMPORADA", "AVISO", "ULTIMATO", "DEMISSAO", "META_CUMPRIDA", "META_FALHOU");
+        assertThat(openApi.at("/components/schemas/AvancoTemporadaResponseDTO/properties/situacao/enum").toString())
+                .contains("AGUARDANDO_USUARIO", "SEM_PENDENCIAS", "LIMITE_ATINGIDO", "ERRO", "DEMITIDO");
     }
     @Test
     void snapshotEstaticoDocumentaDisponibilidadeEPosicoesCanonicas() throws Exception {
