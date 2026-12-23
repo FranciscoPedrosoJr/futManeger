@@ -6,6 +6,8 @@ import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.usecase.calendario.AgendamentoCalendarioService;
 import com.futmaneger.infrastructure.persistence.entity.TemporadaEntity;
 import com.futmaneger.infrastructure.persistence.jpa.TemporadaJpaRepository;
+import com.futmaneger.application.evento.TemporadaIniciadaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +21,14 @@ public class IniciarTemporadaUseCase {
 
     private final TemporadaJpaRepository temporadaRepository;
     private final AgendamentoCalendarioService agendamentoCalendario;
+    private final ApplicationEventPublisher publisher;
 
     public IniciarTemporadaUseCase(TemporadaJpaRepository temporadaRepository,
-                                   AgendamentoCalendarioService agendamentoCalendario) {
+                                   AgendamentoCalendarioService agendamentoCalendario,
+                                   ApplicationEventPublisher publisher) {
         this.temporadaRepository = temporadaRepository;
         this.agendamentoCalendario = agendamentoCalendario;
+        this.publisher = publisher;
     }
 
     @Transactional
@@ -45,6 +50,7 @@ public class IniciarTemporadaUseCase {
         temporada.iniciar();
 
         TemporadaEntity salva = temporadaRepository.save(temporada);
+        publisher.publishEvent(new TemporadaIniciadaEvent(salva.getId()));
         return TemporadaMapper.toResponse(salva);
     }
 }

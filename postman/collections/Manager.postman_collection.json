@@ -1339,6 +1339,221 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "Fut/diretoria-metas",
+      "id": "7b25f52e-1cef-4ee0-911d-41d4ccbc2c32",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/metas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "metas"
+          ]
+        },
+        "description": "Metas do clube atual na temporada em andamento. Perfil TECNICO."
+      },
+      "response": []
+    },
+    {
+      "name": "Fut/diretoria-confianca",
+      "id": "2d5d12f3-928b-4637-b18e-c5fb0751aa16",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/confianca",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "confianca"
+          ]
+        },
+        "description": "Confiança da diretoria e histórico de variações. Perfil TECNICO."
+      },
+      "response": []
+    },
+    {
+      "name": "Fut/diretoria-mensagens",
+      "id": "7eb7cbfa-936f-4c24-b60e-3b27d3c1ff37",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/mensagens?apenasNaoLidas=false",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "mensagens"
+          ],
+          "query": [
+            {
+              "key": "apenasNaoLidas",
+              "value": "false"
+            }
+          ]
+        },
+        "description": "Caixa de mensagens da diretoria. Perfil TECNICO."
+      },
+      "response": []
+    },
+    {
+      "name": "Fut/diretoria-mensagem-lida",
+      "id": "f51b36af-5ff9-407f-9afd-066fff5cdcb7",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/mensagens/:id/lida",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "mensagens",
+            ":id",
+            "lida"
+          ],
+          "variable": [
+            {
+              "key": "id",
+              "value": "1"
+            }
+          ]
+        },
+        "description": "Marca a mensagem como lida. Perfil TECNICO."
+      },
+      "response": []
+    },
+    {
+      "name": "Fut/diretoria-clubes-disponiveis",
+      "id": "dc1e432c-5aeb-4959-8694-d6f1b7b0e439",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/clubes-disponiveis",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "clubes-disponiveis"
+          ]
+        },
+        "description": "Opções de novo clube após a demissão. Perfil TECNICO."
+      },
+      "response": []
+    },
+    {
+      "name": "Fut/diretoria-escolher-clube",
+      "id": "7b82eca1-24da-4579-b204-cc7b7fef6f2e",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{futToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:10300/diretoria/clube",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "10300",
+          "path": [
+            "diretoria",
+            "clube"
+          ]
+        },
+        "description": "Assume um dos clubes oferecidos em clubes-disponiveis. Perfil TECNICO.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"clubeId\": 1\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
     }
   ],
   "variable": [

@@ -3,6 +3,7 @@ package com.futmaneger.application.usecase.rodadas;
 import com.futmaneger.application.dto.GerarRodadasResponseDTO;
 import com.futmaneger.application.dto.GrupoResponseDTO;
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.usecase.diretoria.DiretoriaEventosPublisher;
 import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.ClubeParticipanteEntity;
@@ -42,6 +43,7 @@ public class GerarRodadasMataMataUseCase {
     private final TabelaCampeonatoRepository tabelaCampeonatoRepository;
     private final RodadaRepository rodadaRepository;
     private final EdicaoCampeonatoRepository edicaoRepository;
+    private final DiretoriaEventosPublisher diretoriaEventos;
 
     public GerarRodadasMataMataUseCase(ClubeParticipanteRepository clubeParticipanteRepository,
                                        GrupoRepository gruposRepository,
@@ -50,7 +52,8 @@ public class GerarRodadasMataMataUseCase {
                                        PartidaMataMataRepository partidaMataMataRepository,
                                        TabelaCampeonatoRepository tabelaCampeonatoRepository,
                                        RodadaRepository rodadaRepository,
-                                       EdicaoCampeonatoRepository edicaoRepository) {
+                                       EdicaoCampeonatoRepository edicaoRepository,
+                                       DiretoriaEventosPublisher diretoriaEventos) {
 
         this.clubeParticipanteRepository = clubeParticipanteRepository;
         this.gruposRepository = gruposRepository;
@@ -60,6 +63,7 @@ public class GerarRodadasMataMataUseCase {
         this.tabelaCampeonatoRepository = tabelaCampeonatoRepository;
         this.rodadaRepository = rodadaRepository;
         this.edicaoRepository = edicaoRepository;
+        this.diretoriaEventos = diretoriaEventos;
     }
 
     public GerarRodadasResponseDTO gerarRodadas(EdicaoCampeonatoEntity edicao) {
@@ -207,6 +211,7 @@ public class GerarRodadasMataMataUseCase {
 
         if (clubes.size() < 2) return;
 
+        publicarEliminados(edicao, clubes);
         edicao.setMataMataIniciado(true);
         edicao.setFaseAtualMataMata(fase);
         edicaoRepository.save(edicao);
@@ -391,5 +396,25 @@ public class GerarRodadasMataMataUseCase {
         }
 
         return vencedores;
+    }
+
+    /**
+     * Quem disputou a etapa anterior (a fase de grupos, na primeira vez) e nao segue no chaveamento
+     * esta eliminado. A fase atual ainda e a anterior neste ponto.
+     */
+    private void publicarEliminados(EdicaoCampeonatoEntity edicao, List<ClubeParticipanteEntity> seguem) {
+        Set<Long> seguemIds = seguem.stream().map(p -> p.getClube().getId()).collect(Collectors.toSet());
+        PartidaMataMataEntity.FaseMataMata faseAnterior = edicao.getFaseAtualMataMata();
+        Set<Long> disputaram = new HashSet<>();
+        if (faseAnterior == null) {
+            clubeParticipanteRepository.findByEdicao(edicao).forEach(p -> disputaram.add(p.getClube().getId()));
+        } else {
+            for (PartidaMataMataEntity partida : partidaMataMataRepository.findByEdicaoAndFase(edicao, faseAnterior)) {
+                disputaram.add(partida.getMandante().getId());
+                disputaram.add(partida.getVisitante().getId());
+            }
+        }
+        disputaram.stream().filter(id -> !seguemIds.contains(id))
+                .forEach(id -> diretoriaEventos.participanteEliminado(edicao.getId(), id));
     }
 }

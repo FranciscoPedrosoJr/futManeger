@@ -14,7 +14,6 @@ import com.futmaneger.application.exception.NaoEncontradoException;
 import com.futmaneger.application.usecase.auth.ClubeDoUsuarioService;
 import com.futmaneger.domain.entity.Jogador;
 import com.futmaneger.domain.repository.JogadorRepository;
-import com.futmaneger.infrastructure.config.FinanceiroProperties;
 import com.futmaneger.infrastructure.persistence.entity.CategoriaTransacao;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.TemporadaEntity;
@@ -52,7 +51,7 @@ public class ConsultarPainelFinanceiroUseCase {
     private final ProjecaoFinanceiraService projecaoService;
     private final SalarioService salarioService;
     private final ReceitaInstitucionalService receitaService;
-    private final FinanceiroProperties props;
+    private final EndividamentoService endividamentoService;
 
     public ConsultarPainelFinanceiroUseCase(ClubeJpaRepository clubeRepository,
                                             JogadorRepository jogadorRepository,
@@ -63,7 +62,7 @@ public class ConsultarPainelFinanceiroUseCase {
                                             ProjecaoFinanceiraService projecaoService,
                                             SalarioService salarioService,
                                             ReceitaInstitucionalService receitaService,
-                                            FinanceiroProperties props) {
+                                            EndividamentoService endividamentoService) {
         this.clubeRepository = clubeRepository;
         this.jogadorRepository = jogadorRepository;
         this.transacaoRepository = transacaoRepository;
@@ -73,7 +72,7 @@ public class ConsultarPainelFinanceiroUseCase {
         this.projecaoService = projecaoService;
         this.salarioService = salarioService;
         this.receitaService = receitaService;
-        this.props = props;
+        this.endividamentoService = endividamentoService;
     }
 
     @Transactional(readOnly = true)
@@ -229,26 +228,7 @@ public class ConsultarPainelFinanceiroUseCase {
     }
 
     private Endividamento endividamento(ClubeEntity clube, BigDecimal saldo, BigDecimal valorElenco) {
-        BigDecimal divida = saldo.signum() < 0 ? saldo.negate() : BigDecimal.ZERO;
-        BigDecimal limite = valorElenco.multiply(props.getLimiteDividaSobreElenco()).setScale(0, RoundingMode.HALF_UP);
-        BigDecimal margem = limite.subtract(divida);
-        double pct = limite.signum() > 0
-                ? divida.multiply(BigDecimal.valueOf(100)).divide(limite, 2, RoundingMode.HALF_UP).doubleValue()
-                : (divida.signum() > 0 ? 100.0 : 0.0);
-        String risco;
-        if (divida.signum() == 0) {
-            risco = "SEM_DIVIDA";
-        } else if (pct < 25) {
-            risco = "BAIXO";
-        } else if (pct < 50) {
-            risco = "MEDIO";
-        } else if (pct < 80) {
-            risco = "ALTO";
-        } else {
-            risco = "CRITICO";
-        }
-        boolean demissivel = clube.getTecnico() != null && divida.compareTo(limite) > 0;
-        return new Endividamento(divida, limite, margem, pct, risco, demissivel);
+        return endividamentoService.calcular(clube, saldo, valorElenco);
     }
 
     private BigDecimal mediaBilheteria(List<TransacaoFinanceiraEntity> transacoes) {

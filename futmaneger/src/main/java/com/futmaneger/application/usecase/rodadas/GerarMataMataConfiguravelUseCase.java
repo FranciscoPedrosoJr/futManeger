@@ -1,6 +1,7 @@
 package com.futmaneger.application.usecase.rodadas;
 
 import com.futmaneger.application.exception.DadosInvalidosException;
+import com.futmaneger.application.usecase.diretoria.DiretoriaEventosPublisher;
 import com.futmaneger.infrastructure.persistence.entity.CampeonatoEntity;
 import com.futmaneger.infrastructure.persistence.entity.ClubeEntity;
 import com.futmaneger.infrastructure.persistence.entity.EdicaoCampeonatoEntity;
@@ -26,17 +27,20 @@ public class GerarMataMataConfiguravelUseCase {
     private final PartidaMataMataRepository partidaRepository;
     private final RodadaRepository rodadaRepository;
     private final ConfrontoMataMataService confrontoService;
+    private final DiretoriaEventosPublisher diretoriaEventos;
 
     public GerarMataMataConfiguravelUseCase(FaseCampeonatoRepository faseRepository,
                                             ParticipanteFaseRepository participanteFaseRepository,
                                             PartidaMataMataRepository partidaRepository,
                                             RodadaRepository rodadaRepository,
-                                            ConfrontoMataMataService confrontoService) {
+                                            ConfrontoMataMataService confrontoService,
+                                            DiretoriaEventosPublisher diretoriaEventos) {
         this.faseRepository = faseRepository;
         this.participanteFaseRepository = participanteFaseRepository;
         this.partidaRepository = partidaRepository;
         this.rodadaRepository = rodadaRepository;
         this.confrontoService = confrontoService;
+        this.diretoriaEventos = diretoriaEventos;
     }
 
     public boolean possuiFasesConfiguradas(CampeonatoEntity campeonato) {
@@ -126,7 +130,12 @@ public class GerarMataMataConfiguravelUseCase {
             return;
         }
 
-        List<ClubeEntity> vencedores = vencedoresDaFase(edicao, faseAtual);
+        List<ConfrontoMataMataService.ResultadoConfronto> resultadosDaFaseAtual = resultadosDaFase(edicao, faseAtual);
+        List<ClubeEntity> vencedores = resultadosDaFaseAtual.stream()
+                .map(ConfrontoMataMataService.ResultadoConfronto::vencedor)
+                .toList();
+        resultadosDaFaseAtual.forEach(r ->
+                diretoriaEventos.participanteEliminado(edicao.getId(), r.perdedor().getId()));
         List<ClubeEntity> entrantes = entrantesDaFase(edicao, proxima.getOrdem());
 
         List<ClubeEntity> participantes = new ArrayList<>();
@@ -192,11 +201,6 @@ public class GerarMataMataConfiguravelUseCase {
         return partida;
     }
 
-    private List<ClubeEntity> vencedoresDaFase(EdicaoCampeonatoEntity edicao, FaseCampeonatoEntity fase) {
-        return resultadosDaFase(edicao, fase).stream()
-                .map(ConfrontoMataMataService.ResultadoConfronto::vencedor)
-                .toList();
-    }
 
     private List<ConfrontoMataMataService.ResultadoConfronto> resultadosDaFase(EdicaoCampeonatoEntity edicao,
                                                                               FaseCampeonatoEntity fase) {

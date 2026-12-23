@@ -90,6 +90,32 @@ class AutorizacaoPerfisIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @ParameterizedTest(name = "ADMIN recebe 403 e TECNICO e autorizado em {0} {1}")
+    @MethodSource("rotasDaDiretoria")
+    void rotasDaDiretoriaSaoExclusivasDoTecnico(HttpMethod method, String path) throws Exception {
+        mockMvc.perform(request(method, path)
+                        .header("Authorization", bearer(tokenAdmin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clubeId\":1}"))
+                .andExpect(status().isForbidden());
+        int statusTecnico = mockMvc.perform(request(method, path)
+                        .header("Authorization", bearer(tokenTecnico))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clubeId\":1}"))
+                .andReturn().getResponse().getStatus();
+        org.assertj.core.api.Assertions.assertThat(statusTecnico).isNotIn(401, 403);
+    }
+
+    static Stream<Arguments> rotasDaDiretoria() {
+        return Stream.of(
+                Arguments.of(HttpMethod.GET, "/diretoria/metas"),
+                Arguments.of(HttpMethod.GET, "/diretoria/confianca"),
+                Arguments.of(HttpMethod.GET, "/diretoria/mensagens"),
+                Arguments.of(HttpMethod.PATCH, "/diretoria/mensagens/1/lida"),
+                Arguments.of(HttpMethod.GET, "/diretoria/clubes-disponiveis"),
+                Arguments.of(HttpMethod.POST, "/diretoria/clube")
+        );
+    }
     @Test
     void rotasNaoMapeadasFalhamFechadas() throws Exception {
         mockMvc.perform(post("/operacao-futura-nao-mapeada")
