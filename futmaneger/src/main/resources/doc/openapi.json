@@ -3768,7 +3768,8 @@
               "AGUARDANDO_USUARIO",
               "SEM_PENDENCIAS",
               "LIMITE_ATINGIDO",
-              "ERRO"
+              "ERRO",
+              "DEMITIDO"
             ]
           },
           "partidasSimuladas": {

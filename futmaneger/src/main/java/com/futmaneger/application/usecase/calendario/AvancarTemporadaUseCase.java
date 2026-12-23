@@ -128,6 +128,10 @@ public class AvancarTemporadaUseCase {
                         simulacao.golsVisitante()));
             }
             eventosProcessados++;
+            if (clubeDoUsuarioService.obterClubeDoUsuarioAutenticado().isEmpty()) {
+                return resposta(temporadaId, SituacaoAvanco.DEMITIDO, resultados,
+                        mensagemSemClube(), clubeUsuario.getId());
+            }
 
             if (processamento.rodadaConcluida()) {
                 try {
@@ -171,13 +175,17 @@ public class AvancarTemporadaUseCase {
     }
 
     private DadosInvalidosException semClube() {
+        return new DadosInvalidosException(mensagemSemClube());
+    }
+
+    private String mensagemSemClube() {
         var demissao = clubeDoUsuarioService.obterTecnicoIdAutenticado().flatMap(posDemissao::pendente);
         if (demissao.isPresent()) {
-            return new DadosInvalidosException("Você foi demitido do " + demissao.get().getClubeNome()
+            return "Você foi demitido do " + demissao.get().getClubeNome()
                     + ". Escolha um novo clube em GET /diretoria/clubes-disponiveis e confirme em "
-                    + "POST /diretoria/clube antes de avançar a temporada");
+                    + "POST /diretoria/clube antes de avançar a temporada";
         }
-        return new DadosInvalidosException("O técnico autenticado não está vinculado a nenhum clube. "
-                + "Vincule-o a um clube para avançar a temporada");
+        return "O técnico autenticado não está vinculado a nenhum clube. "
+                + "Vincule-o a um clube para avançar a temporada";
     }
 }
